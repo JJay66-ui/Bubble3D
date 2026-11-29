@@ -45,6 +45,13 @@
     if (mn.concat(mx).every((v) => typeof v === "number")) return { min: mn, max: mx };
     throw new Error("unknown bounding box format " + JSON.stringify(Array.from ? b : b).slice(0, 120));
   };
+  // One triangle as a face, built from vertices, edges and a wire (the kernel's own triangle call fails)
+  const triFace = (k, a, b, c) => {
+    const va = k.makeVertex(a[0], a[1], a[2]),
+      vb = k.makeVertex(b[0], b[1], b[2]),
+      vc = k.makeVertex(c[0], c[1], c[2]);
+    return k.makeFace(k.makeWire([k.makeEdge(va, vb), k.makeEdge(vb, vc), k.makeEdge(vc, va)]));
+  };
   const bbox = (k, s) => normBox(k.getBoundingBox(s));
   function put(k, s, x, y, z) {
     const b = bbox(k, s);
@@ -83,20 +90,20 @@
     };
     const tries = [
       [
-        "lines",
-        () => {
-          const e = P.map((a, i) => {
-            const b = P[(i + 1) % n];
-            return k.makeLineEdge(a[0], a[1], 0, b[0], b[1], 0);
-          });
-          return k.extrude(k.makeFace(k.makeWire(e)), 0, 0, H);
-        }
-      ],
-      [
         "vertices",
         () => {
           const v = P.map((a) => k.makeVertex(a[0], a[1], 0));
           const e = v.map((a, i) => k.makeEdge(a, v[(i + 1) % n]));
+          return k.extrude(k.makeFace(k.makeWire(e)), 0, 0, H);
+        }
+      ],
+      [
+        "lines",
+        () => {
+          const e = P.map((a, i) => {
+            const b = P[(i + 1) % n];
+            return k.makeLineEdge([a[0], a[1], 0], [b[0], b[1], 0]);
+          });
           return k.extrude(k.makeFace(k.makeWire(e)), 0, 0, H);
         }
       ],
@@ -113,7 +120,7 @@
           );
           const F = [];
           const tri = (a, b, c) =>
-            F.push(k.buildTriFace(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]));
+            F.push(triFace(k, a, b, c));
           idx.forEach(([i, j, l]) => {
             const a = P[i],
               b = P[j],
@@ -520,7 +527,7 @@
         edgeCt.set(ek, (edgeCt.get(ek) || 0) + 1);
       });
       try {
-        F.push(k.buildTriFace(pa[0], pa[1], pa[2], pb[0], pb[1], pb[2], pc2[0], pc2[1], pc2[2]));
+        F.push(triFace(k, pa, pb, pc2));
       } catch (e) {
         triErr = triErr || e;
       }
@@ -621,8 +628,8 @@
               const F = [];
               const tri = (p, q, r2) =>
                 flip
-                  ? F.push(k.buildTriFace(p[0], p[1], p[2], r2[0], r2[1], r2[2], q[0], q[1], q[2]))
-                  : F.push(k.buildTriFace(p[0], p[1], p[2], q[0], q[1], q[2], r2[0], r2[1], r2[2]));
+                  ? F.push(triFace(k, p, r2, q))
+                  : F.push(triFace(k, p, q, r2));
               for (let i = 0; i < N; i++) {
                 const j = (i + 1) % N;
                 tri(C0, B[j], B[i]);

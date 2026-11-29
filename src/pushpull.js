@@ -1026,7 +1026,17 @@
       }
     });
     hideArrow();
-    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " Note: " + window.cadApprox + "." : "") + " Undo brings it back.", true);
+    let info = "";
+    if (opts && opts.through) {
+      try {
+        const sb = new THREE.Box3().setFromObject(B).getSize(new THREE.Vector3()),
+          mm = (n) => Math.round(n * 100) / 10;
+        info =
+          " [cut shape: " + (B.userData.name || "object") + ", " + mm(sb.x) + "x" + mm(sb.y) + "x" + mm(sb.z) + " mm, " +
+          window.cadTopo(B).tris.length + " triangles, direction " + opts.ax + ", other objects: " + hosts.length + "]";
+      } catch (e) {}
+    }
+    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " Note: " + window.cadApprox + "." : "") + info + " Undo brings it back.", true);
     window.cadApprox = null;
     return true;
   };

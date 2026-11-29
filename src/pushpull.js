@@ -332,8 +332,16 @@
     let info = m.userData.occtG && m.userData.occtG.geo === m.geometry ? m.userData.occtG : null;
     if (!info) {
       const pr = prismAnyAxis(m);
-      if (!pr) return false;
-      info = { ax: pr.ax, lo: pr.lo, H: pr.H, s: prismFromPoints(k, pr.pts, pr.H) };
+      if (pr) info = { ax: pr.ax, lo: pr.lo, H: pr.H, s: prismFromPoints(k, pr.pts, pr.H) };
+      else {
+        // shapes with holes, cuts or odd outlines: rebuild the solid from the mesh and merge its flat faces
+        const ms = step("solid from mesh", () => meshSolid(k, m, AXES.y));
+        let sol = ms.s;
+        try {
+          sol = asSolid(k, k.unifySameDomain(sol));
+        } catch (e) {}
+        info = { ax: "y", lo: 0, H: ms.H, s: sol };
+      }
     }
     const A = AXES[info.ax],
       s = asSolid(k, info.s);

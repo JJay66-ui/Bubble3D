@@ -935,7 +935,10 @@
           if (!tool && !bb) {
             // not a plain box: use its outer bounds so the cut still happens
             bb = new THREE.Box3().setFromObject(B);
-            window.cadApprox = true;
+            window.cadApprox =
+              "direction " + opts.ax + "; shape outline readable: " + (prismAnyAxis(B, opts.ax) ? "yes" : "no") +
+              ", other object readable: " + (prismAnyAxis(h, opts.ax) ? "yes" : "no") +
+              ", triangles " + window.cadTopo(B).tris.length;
           }
           if (!tool && bb) {
             // a box pushed in: make it run straight through the whole other object
@@ -972,8 +975,8 @@
       }
     });
     hideArrow();
-    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " (Its outline was treated as a box.)" : "") + " Undo brings it back.", true);
-    window.cadApprox = false;
+    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " (Its outline was treated as a box: " + window.cadApprox + ".)" : "") + " Undo brings it back.", true);
+    window.cadApprox = null;
     return true;
   };
 

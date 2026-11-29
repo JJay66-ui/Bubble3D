@@ -230,6 +230,7 @@
     x: { to: (v) => ({ x: v.z, y: v.x, z: v.y }), from: (x, y, z) => [y, z, x] },
     z: { to: (v) => ({ x: v.y, y: v.z, z: v.x }), from: (x, y, z) => [z, x, y] }
   };
+  const prismWhy = {};
   function prismAnyAxis(m, only) {
     const T = window.cadTopo(m);
     for (const ax of only ? [only] : ["y", "x", "z"]) {
@@ -239,7 +240,10 @@
       const V = T.tris.map((t) => t.v.map(A.to));
       V.forEach((tv) => tv.forEach((v) => ((lo = Math.min(lo, v.y)), (hi = Math.max(hi, v.y)))));
       const H = hi - lo;
-      if (H < 0.05) continue;
+      if (H < 0.05) {
+        prismWhy[ax] = "too thin";
+        continue;
+      }
       const key = (v) => Math.round(v.x * 1e3) + "," + Math.round(v.z * 1e3);
       const edges = new Map();
       let tops = 0,
@@ -254,7 +258,10 @@
         if (Math.abs(n.y) > 0.999) {
           const atTop = tv.every((v) => Math.abs(v.y - hi) < 1e-3),
             atBot = tv.every((v) => Math.abs(v.y - lo) < 1e-3);
-          if (!atTop && !atBot) return (ok = false);
+          if (!atTop && !atBot) {
+            prismWhy[ax] = "a flat face isn't at the top or bottom";
+            return (ok = false);
+          }
           if (atTop) {
             tops++;
             for (let e = 0; e < 3; e++) {
@@ -268,9 +275,15 @@
               else edges.set(ek, { n: 1, a, b, ka, kb });
             }
           }
-        } else if (Math.abs(n.y) > 0.01) ok = false;
+        } else if (Math.abs(n.y) > 0.01) {
+          prismWhy[ax] = "a slanted face (" + n.y.toFixed(2) + ")";
+          ok = false;
+        }
       });
-      if (!ok || !tops) continue;
+      if (!ok || !tops) {
+        prismWhy[ax] = prismWhy[ax] || "no top face";
+        continue;
+      }
       const next = new Map();
       let count = 0;
       edges.forEach((r) => {
@@ -281,7 +294,10 @@
           next.get(q).push(r);
         });
       });
-      if (count < 3) continue;
+      if (count < 3) {
+        prismWhy[ax] = "outline too short";
+        continue;
+      }
       const first = [...edges.values()].find((r) => r.n === 1);
       const pts = [[first.a.x, first.a.z]];
       let cur = first.kb,
@@ -295,7 +311,10 @@
         cur = r.ka === cur ? r.kb : r.ka;
         prev = r;
       }
-      if (cur !== first.ka || pts.length !== count) continue;
+      if (cur !== first.ka || pts.length !== count) {
+        prismWhy[ax] = "outline has holes or several loops (" + pts.length + " of " + count + " edges)";
+        continue;
+      }
       return { ax, pts, H, lo };
     }
     return null;
@@ -499,6 +518,7 @@
     const seenTri = new Set(),
       edgeCt = new Map();
     let triErr = null;
+    const TRI = [];
     T.tris.forEach((t) => {
       if (t.face === -2) return;
       let [a, b, c] = t.v.map((p) => {
@@ -528,6 +548,7 @@
       });
       try {
         F.push(triFace(k, pa, pb, pc2));
+        TRI.push([pa, pb, pc2]);
       } catch (e) {
         triErr = triErr || e;
       }
@@ -554,6 +575,13 @@
       );
     }
     if (!sew) throw new Error("couldn't rebuild the solid from the mesh");
+    if (k.getVolume && k.getVolume(sew) < 0) {
+      // inside-out solid: turn it the right way round
+      try {
+        sew = k.fixFaceOrientations(sew);
+      } catch (e) {}
+      if (k.getVolume(sew) < 0 && typeof k.reverseShape === "function") sew = k.reverseShape(sew);
+    }
     if (k.getVolume && Math.abs(k.getVolume(sew)) < 1e-6) throw new Error("rebuilt solid is empty");
     return { s: sew, H: hi - lo };
   }
@@ -947,10 +975,19 @@
           }
           let bb = tool ? null : boxBounds(B);
           if (!tool && !bb) {
+            // the shape isn't a clean prism: cut with its true outline, exactly as far as it reaches
+            try {
+              tool = step("shape from mesh", () => meshSolid(k, B, AXES.y).s);
+              window.cadApprox = "true shape, not stretched through (" + ["y", "x", "z"].map((a) => a + ": " + (prismWhy[a] || "ok")).join("; ") + ")";
+            } catch (e) {
+              window.cadApprox = "mesh rebuild failed: " + (e.message || e);
+            }
+          }
+          if (!tool && !bb) {
             // not a plain box: use its outer bounds so the cut still happens
             bb = new THREE.Box3().setFromObject(B);
-            window.cadApprox =
-              "direction " + opts.ax + "; shape outline readable: " + (prismAnyAxis(B, opts.ax) ? "yes" : "no") +
+            window.cadApprox = (window.cadApprox ? window.cadApprox + " | " : "") +
+              "outline treated as a box; direction " + opts.ax + "; shape outline readable: " + (prismAnyAxis(B, opts.ax) ? "yes" : "no") +
               ", other object readable: " + (prismAnyAxis(h, opts.ax) ? "yes" : "no") +
               ", triangles " + window.cadTopo(B).tris.length;
           }
@@ -989,7 +1026,7 @@
       }
     });
     hideArrow();
-    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " (Its outline was treated as a box: " + window.cadApprox + ".)" : "") + " Undo brings it back.", true);
+    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " Note: " + window.cadApprox + "." : "") + " Undo brings it back.", true);
     window.cadApprox = null;
     return true;
   };

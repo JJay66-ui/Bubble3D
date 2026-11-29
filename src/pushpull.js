@@ -730,6 +730,20 @@
         s = b.getSize(new THREE.Vector3()),
         bv = s.x * s.y * s.z;
       if (bv > 1e-9 && Math.abs(Math.abs(vol) - bv) < 0.01 * bv) return b;
+      // winding may be mixed: a box is also a mesh whose every triangle lies flat on one side of its bounds
+      let ok = T.tris.length > 0;
+      const eps = 2e-3;
+      for (const t of T.tris) {
+        if (t.face === -2) continue;
+        const flat = ["x", "y", "z"].some((a) =>
+          [b.min[a], b.max[a]].some((bd) => t.v.every((p) => Math.abs(p[a] - bd) < eps))
+        );
+        if (!flat) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) return b;
     } catch (e) {}
     return null;
   }
@@ -903,7 +917,12 @@
         }
         let tool;
         if (opts && opts.through && opts.ax) {
-          const bb = boxBounds(B);
+          let bb = boxBounds(B);
+          if (!bb) {
+            // not a plain box: use its outer bounds so the cut still happens
+            bb = new THREE.Box3().setFromObject(B);
+            window.cadApprox = true;
+          }
           if (bb) {
             // a box pushed in: make it run straight through the whole other object
             const hb = new THREE.Box3().setFromObject(h),
@@ -939,7 +958,8 @@
       }
     });
     hideArrow();
-    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone. Undo brings it back.", true);
+    cadToast(mode === "merge" ? "Merged into one object. Undo to split them again." : "Cut done. The extruded shape is gone." + (window.cadApprox ? " (Its outline was treated as a box.)" : "") + " Undo brings it back.", true);
+    window.cadApprox = false;
     return true;
   };
 

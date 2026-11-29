@@ -340,6 +340,14 @@
   };
   popX.onclick = hidePop;
   popCut.onclick = async () => {
+    try {
+      await popCutGo();
+    } catch (err) {
+      toast("Delete object error: " + (err && err.message ? err.message : err), false);
+    }
+  };
+  async function popCutGo() {
+    toast("Cutting...", true);
     const B = popB;
     hidePop();
     if (!B || !B.parent) return;
@@ -360,7 +368,7 @@
     }
     if (await doCarve(B)) return; // layered cut as a backup
     toast("Couldn't cut: " + why1 + (why1 ? " | " : "") + carveWhy, false);
-  };
+  }
   popJoin.onclick = () => {
     hidePop();
     toast("Shape kept. It's added as its own object.", true);
@@ -1128,6 +1136,14 @@
   };
   ["pointerdown", "pointerup", "click"].forEach((t) => pp.addEventListener(t, (e) => e.stopPropagation()));
   async function ppGo(keep) {
+    try {
+      await ppGo2(keep);
+    } catch (err) {
+      toast("Delete object error: " + (err && err.message ? err.message : err), false);
+    }
+  }
+  async function ppGo2(keep) {
+    if (!keep) toast("Cutting...", true);
     const P = ppPending;
     ppClose();
     if (!P) return;
@@ -1169,6 +1185,25 @@
   ppKeep.onclick = () => ppGo(true);
   ppDel.onclick = () => ppGo(false);
   ppX.onclick = ppClose;
+  // make the pop-up buttons react on tap-release too, in case another script swallows "click"
+  const dual = (btn) => {
+    const fn = btn.onclick;
+    let last = 0;
+    const run = (e) => {
+      const now = Date.now();
+      if (now - last < 600) return;
+      last = now;
+      if (e) e.stopPropagation();
+      fn();
+    };
+    btn.onclick = run;
+    btn.addEventListener("pointerup", run);
+  };
+  dual(popCut);
+  dual(popJoin);
+  dual(ppKeep);
+  dual(ppDel);
+
   addEventListener("pointerup", endFace(true), true);
   addEventListener("pointercancel", endFace(false), true);
 

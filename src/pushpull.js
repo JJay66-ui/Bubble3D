@@ -337,30 +337,35 @@
     }
     const A = AXES[info.ax],
       s = asSolid(k, info.s);
+    const toV = (b) => new THREE.Vector3((b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2 + info.lo, -(b.min[1] + b.max[1]) / 2);
     const all = step("list edges", () => k.getSubShapes(s, "edge")).map((e) => {
       const b = step("edge bounds", () => bbox(k, e));
-      return {
-        e,
-        c: new THREE.Vector3(
-          (b.min[0] + b.max[0]) / 2,
-          (b.min[2] + b.max[2]) / 2 + info.lo,
-          -(b.min[1] + b.max[1]) / 2
-        )
-      };
+      let seg = null;
+      try {
+        const vs = k.getSubShapes(e, "vertex");
+        if (vs.length === 2) seg = [toV(bbox(k, vs[0])), toV(bbox(k, vs[1]))];
+      } catch (er) {}
+      return { e, c: toV(b), seg };
     });
+    // distance from a point to a straight edge (the picked mesh edge may be only part of a longer kernel edge)
+    const segDist = (p, [a, b]) => {
+      const ab = b.clone().sub(a),
+        t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1)));
+      return p.distanceTo(a.clone().addScaledVector(ab, t));
+    };
     const chosen = chs.map((ch) => {
       const q = A.to(ch.c);
       const cv = new THREE.Vector3(q.x, q.y, q.z);
       let best = null,
-        bd = 0.25;
+        bd = Infinity;
       all.forEach((o) => {
-        const d = o.c.distanceTo(cv);
+        const d = Math.min(o.c.distanceTo(cv), o.seg ? segDist(cv, o.seg) : Infinity);
         if (d < bd) {
           bd = d;
           best = o.e;
         }
       });
-      if (!best) throw new Error("match edge: no kernel edge near the one you picked");
+      if (!best || bd > 0.5) throw new Error("match edge: no kernel edge near the one you picked (closest " + (bd === Infinity ? "none" : (bd * 10).toFixed(1) + " mm") + ")");
       return best;
     });
     const edges = [...new Set(chosen)];

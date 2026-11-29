@@ -240,7 +240,7 @@
       const V = T.tris.map((t) => t.v.map(A.to));
       V.forEach((tv) => tv.forEach((v) => ((lo = Math.min(lo, v.y)), (hi = Math.max(hi, v.y)))));
       const H = hi - lo;
-      if (H < 0.05) {
+      if (H < 0.002) {
         prismWhy[ax] = "too thin";
         continue;
       }

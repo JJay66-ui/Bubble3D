@@ -242,21 +242,25 @@
         const tv = V[i],
           ny = t.n.clone();
         const n = A.to(ny); // virtual normal
-        if (n.y > 0.999) {
-          if (tv.some((v) => Math.abs(v.y - hi) > 1e-3)) return (ok = false);
-          tops++;
-          for (let e = 0; e < 3; e++) {
-            const a = tv[e],
-              b = tv[(e + 1) % 3],
-              ka = key(a),
-              kb = key(b),
-              ek = ka < kb ? ka + "|" + kb : kb + "|" + ka,
-              r = edges.get(ek);
-            if (r) r.n++;
-            else edges.set(ek, { n: 1, a, b, ka, kb });
+        // caps are told apart by where they sit (top or bottom), not by which way they face,
+        // so meshes with mixed winding still read as prisms
+        if (Math.abs(n.y) > 0.999) {
+          const atTop = tv.every((v) => Math.abs(v.y - hi) < 1e-3),
+            atBot = tv.every((v) => Math.abs(v.y - lo) < 1e-3);
+          if (!atTop && !atBot) return (ok = false);
+          if (atTop) {
+            tops++;
+            for (let e = 0; e < 3; e++) {
+              const a = tv[e],
+                b = tv[(e + 1) % 3],
+                ka = key(a),
+                kb = key(b),
+                ek = ka < kb ? ka + "|" + kb : kb + "|" + ka,
+                r = edges.get(ek);
+              if (r) r.n++;
+              else edges.set(ek, { n: 1, a, b, ka, kb });
+            }
           }
-        } else if (n.y < -0.999) {
-          if (tv.some((v) => Math.abs(v.y - lo) > 1e-3)) ok = false;
         } else if (Math.abs(n.y) > 0.01) ok = false;
       });
       if (!ok || !tops) continue;

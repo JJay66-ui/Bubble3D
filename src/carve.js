@@ -343,15 +343,23 @@
     const B = popB;
     hidePop();
     if (!B || !B.parent) return;
-    if (await doCarve(B)) return; // clean layered cut first
-    const why1 = carveWhy;
+    // one press: delete the object and cut its shape straight through everything it overlaps
+    const bb = new THREE.Box3().setFromObject(B),
+      sz = bb.getSize(new THREE.Vector3());
+    const ax =
+      B.userData.height > 0.05
+        ? "y"
+        : window.cadPushAxis && window.cadPushAxis.mesh === B
+        ? window.cadPushAxis.ax
+        : ["x", "y", "z"].reduce((m, k) => (sz[k] < sz[m] ? k : m), "x");
+    let why1 = "";
     try {
-      if (window.cadBoolMany && window.cadBoolMany(B, nearOf(B), "cut")) return;
+      if (window.cadBoolMany && window.cadBoolMany(B, nearOf(B), "cut", { ax, through: true })) return;
     } catch (e) {
-      toast("Couldn't cut. Layer cut: " + why1 + ". 3D cut: " + (e.message || e), false);
-      return;
+      why1 = "through-cut: " + (e.message || e);
     }
-    toast("Couldn't cut: " + why1, false);
+    if (await doCarve(B)) return; // layered cut as a backup
+    toast("Couldn't cut: " + why1 + (why1 ? " | " : "") + carveWhy, false);
   };
   popJoin.onclick = () => {
     hidePop();
@@ -986,6 +994,7 @@
     flushGlow(null);
     const d = fdrag.d,
       f = cur && cur.f;
+    if (f && f.mesh && cur) window.cadPushAxis = { mesh: f.mesh, ax: ["x", "y", "z"].reduce((m, k) => (Math.abs(cur.n[k]) > Math.abs(cur.n[m]) ? k : m), "x") };
     fdrag = null;
     clearPreview();
     hideMeasure();

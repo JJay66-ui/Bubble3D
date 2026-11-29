@@ -52,6 +52,15 @@
       vc = k.makeVertex(c[0], c[1], c[2]);
     return k.makeFace(k.makeWire([k.makeEdge(va, vb), k.makeEdge(vb, vc), k.makeEdge(vc, va)]));
   };
+  // A cut gives back a "compound" holding one solid; chamfer and fillet need the solid itself
+  const asSolid = (k, s) => {
+    try {
+      if (k.getShapeType(s) === "solid") return s;
+      const so = k.getSubShapes(s, "solid");
+      if (so.length === 1) return so[0];
+    } catch (e) {}
+    return s;
+  };
   const bbox = (k, s) => normBox(k.getBoundingBox(s));
   function put(k, s, x, y, z) {
     const b = bbox(k, s);
@@ -327,7 +336,7 @@
       info = { ax: pr.ax, lo: pr.lo, H: pr.H, s: prismFromPoints(k, pr.pts, pr.H) };
     }
     const A = AXES[info.ax],
-      s = info.s;
+      s = asSolid(k, info.s);
     const all = step("list edges", () => k.getSubShapes(s, "edge")).map((e) => {
       const b = step("edge bounds", () => bbox(k, e));
       return {

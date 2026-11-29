@@ -917,13 +917,23 @@
         }
         let tool;
         if (opts && opts.through && opts.ax) {
-          let bb = boxBounds(B);
-          if (!bb) {
+          if (opts.ax === "y") {
+            // an upright drawn shape: keep its real outline and run it straight through the other object
+            const pb = prismAnyAxis(B, "y");
+            if (pb) {
+              const hb = new THREE.Box3().setFromObject(h),
+                lo2 = Math.min(pb.lo, hb.min.y) - 0.05,
+                hi2 = Math.max(pb.lo + pb.H, hb.max.y) + 0.05;
+              tool = step("through cutter (outline)", () => k.translate(prismFromPoints(k, pb.pts, hi2 - lo2), 0, 0, lo2));
+            }
+          }
+          let bb = tool ? null : boxBounds(B);
+          if (!tool && !bb) {
             // not a plain box: use its outer bounds so the cut still happens
             bb = new THREE.Box3().setFromObject(B);
             window.cadApprox = true;
           }
-          if (bb) {
+          if (!tool && bb) {
             // a box pushed in: make it run straight through the whole other object
             const hb = new THREE.Box3().setFromObject(h),
               ext = bb.clone();

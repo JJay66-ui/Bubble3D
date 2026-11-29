@@ -329,7 +329,12 @@
     return null;
   }
   function bevelPrism(k, m, chs, kind, size) {
-    let info = m.userData.occtG && m.userData.occtG.geo === m.geometry ? m.userData.occtG : null;
+    // a stored solid only matches the mesh while the object is unmoved or just slid sideways (no scaling or turning)
+    const slid =
+      Math.abs(m.scale.x - 1) + Math.abs(m.scale.y - 1) + Math.abs(m.scale.z - 1) < 1e-6 &&
+      Math.abs(m.quaternion.x) + Math.abs(m.quaternion.y) + Math.abs(m.quaternion.z) < 1e-6;
+    let info = m.userData.occtG && m.userData.occtG.geo === m.geometry && slid ? m.userData.occtG : null;
+    const off = info ? m.position.clone() : new THREE.Vector3(); // how far the object has been moved from its stored solid
     if (!info) {
       const pr = prismAnyAxis(m);
       if (pr) info = { ax: pr.ax, lo: pr.lo, H: pr.H, s: prismFromPoints(k, pr.pts, pr.H) };
@@ -362,7 +367,7 @@
       return p.distanceTo(a.clone().addScaledVector(ab, t));
     };
     const chosen = chs.map((ch) => {
-      const q = A.to(ch.c);
+      const q = A.to(ch.c.clone().sub(off));
       const cv = new THREE.Vector3(q.x, q.y, q.z);
       let best = null,
         bd = Infinity;
@@ -383,9 +388,9 @@
     for (let i = 0; i < t.indices.length; i++) {
       const j = t.indices[i] * 3;
       const r = A.from(t.positions[j], t.positions[j + 2] + info.lo, -t.positions[j + 1]);
-      P[3 * i] = r[0];
-      P[3 * i + 1] = r[1];
-      P[3 * i + 2] = r[2];
+      P[3 * i] = r[0] + off.x;
+      P[3 * i + 1] = r[1] + off.y;
+      P[3 * i + 2] = r[2] + off.z;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(P, 3));
@@ -410,7 +415,7 @@
       m.userData.height = 0;
       m.userData.loopPts = null;
       m.userData.occt = null;
-      m.userData.occtG = { geo: g, s: out, ax: info.ax, lo: info.lo, H: info.H };
+      m.userData.occtG = off.lengthSq() > 1e-12 ? null : { geo: g, s: out, ax: info.ax, lo: info.lo, H: info.H };
       m.material.side = THREE.DoubleSide;
       if (m.userData.edges) m.userData.edges.geometry = eg;
       m.updateMatrixWorld(true);

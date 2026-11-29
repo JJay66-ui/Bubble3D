@@ -874,6 +874,13 @@
     if (!k) throw new Error("the shape engine isn't loaded yet");
     hosts = hosts.filter((h) => h !== B && !h.userData.screw);
     if (!hosts.length) return true;
+    if (opts && opts.through) {
+      // the cut runs along the direction the shape was drawn/extruded in. If the face you pushed is a side wall,
+      // that is a different direction from the one you dragged, so pick the first direction the shape reads as a prism in.
+      const order = [opts.ax, "y", "x", "z"].filter((a, i, arr) => a && arr.indexOf(a) === i);
+      const pick = order.find((a) => prismAnyAxis(B, a));
+      if (pick) opts = { ...opts, ax: pick };
+    }
     let toolY = null;
     const getTool = () => toolY || (toolY = step("extruded shape", () => absSolid(k, B)));
     const commonAxis = (h) => {

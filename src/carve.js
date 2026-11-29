@@ -932,29 +932,29 @@
     });
     if (!glowMesh) {
       glowMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(1, 1),
+        new THREE.BufferGeometry(),
         new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthTest: false })
       );
       glowMesh.renderOrder = 999;
+      glowMesh.frustumCulled = false;
       scene.add(glowMesh);
     }
+    // the glow takes the real outline of the face you are pushing (not a rectangle)
+    glowMesh.position.set(0, 0, 0);
     glowMesh.rotation.set(0, 0, 0);
-    if (ax === "x") glowMesh.rotation.y = Math.PI / 2;
-    else if (ax === "y") glowMesh.rotation.x = -Math.PI / 2;
-    const [u, w] = o1,
-      su = Math.max(hi[u] - lo[u], 0.01),
-      sw = Math.max(hi[w] - lo[w], 0.01);
-    // plane's local x/y map to the two other axes in order
-    const pos = { x: 0, y: 0, z: 0 };
-    pos[ax] = h.q;
-    pos[u] = (lo[u] + hi[u]) / 2;
-    pos[w] = (lo[w] + hi[w]) / 2;
-    glowMesh.position.set(pos.x, pos.y, pos.z);
-    const sz = { x: 1, y: 1, z: 1 };
-    // PlaneGeometry spans local X,Y; after rotation, X axis -> first of (u,w) for y/x cases
-    if (ax === "y") glowMesh.scale.set(hi.x - lo.x || 0.01, hi.z - lo.z || 0.01, 1);
-    else if (ax === "x") glowMesh.scale.set(hi.z - lo.z || 0.01, hi.y - lo.y || 0.01, 1);
-    else glowMesh.scale.set(hi.x - lo.x || 0.01, hi.y - lo.y || 0.01, 1);
+    glowMesh.scale.set(1, 1, 1);
+    const Tg = window.cadTopo(cur.f.mesh),
+      arr = [];
+    cur.f.tris.forEach((j) => {
+      Tg.tris[j].v.forEach((v) => {
+        const p = v.clone();
+        p[ax] = h.q;
+        arr.push(p.x, p.y, p.z);
+      });
+    });
+    glowMesh.geometry.dispose();
+    glowMesh.geometry = new THREE.BufferGeometry();
+    glowMesh.geometry.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
     glowMesh.visible = true;
     if (!glowObj) {
       glowObj = h.o;

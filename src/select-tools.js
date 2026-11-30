@@ -675,6 +675,12 @@
       // going the other way through a thin sheet, its old back and sides end up inside the new solid
       if (!skip.has(k) && !(thin && sg < 0)) add(t.v[0], t.v[1], t.v[2]);
     });
+    // growing a flat sketch the other way: its own face becomes the top of the new solid, otherwise it is open
+    if (thin && sg < 0)
+      ftris.forEach((j) => {
+        const t = T.tris[j];
+        add(t.v[0], t.v[1], t.v[2]);
+      });
     const A = f.mesh;
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));

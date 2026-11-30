@@ -620,7 +620,33 @@
     const so = k.getSubShapes(r, "solid");
     return so.length ? so : [solidOnly(k, r)];
   };
+  // Flat shapes in one plane: a union is a 2D merge into ONE flat shape (no thin slabs, no leftovers).
+  const flatInfo = (m) => {
+    if (m.userData.kface) return m.userData.kface.P;
+    const o = outlineOf(m);
+    return o ? o.P : null;
+  };
+  const flatShape = (k, m) => (m.userData.kface ? m.userData.kface.s : k.makeFace(wireK(k, pts3(outlineOf(m)))));
+  function flatUnion(list) {
+    const Ps = list.map(flatInfo);
+    if (Ps.some((q) => !q) || Ps.some((q) => q.axis !== Ps[0].axis || Math.abs(q.d - Ps[0].d) > 0.03)) return null;
+    const k = KR();
+    let f = flatShape(k, list[0]);
+    for (let i = 1; i < list.length; i++) f = k.fuse(f, flatShape(k, list[i]));
+    try {
+      f = k.unifySameDomain(f);
+    } catch (e) {}
+    const mesh = meshFrom(k, f, false);
+    mesh.userData.kface = { s: f, P: Ps[0] };
+    swap(list, [mesh]);
+    ok("United " + list.length + " flat shapes into one. Tap it to extrude.");
+    return [mesh];
+  }
   function doBool(kind, A, B) {
+    if (kind === "union" && !A.userData.height && !B.userData.height) {
+      const fu = flatUnion([A, B]);
+      if (fu) return fu;
+    }
     const k = KR(),
       kit = KIT();
     const a = solidOnly(k, kit.absSolid(k, A)),
@@ -659,6 +685,17 @@
       return;
     }
     if (sel.length < 2) return;
+    if (kind === "union") {
+      try {
+        if (flatUnion(sel)) {
+          bar.style.display = "none";
+          return;
+        }
+      } catch (err) {
+        toast("Union failed: " + (err && err.message ? err.message : err));
+        return;
+      }
+    }
     bar.style.display = "none"; // already highlighted: no "tap the first body" prompt needed
     let cur = sel[0];
     try {

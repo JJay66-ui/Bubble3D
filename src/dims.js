@@ -476,7 +476,36 @@
     if (tool === "select") return !!(selLine || (typeof selected !== "undefined" && selected));
     return false;
   }
+  // centre points: circles, and shapes that are the same turned halfway round (ellipse, hexagon...)
+  let centers = [];
+  function findCenters() {
+    const out = [];
+    shapes.forEach((m) => {
+      if (m.visible === false || m.parent !== scene || m.userData.screw || !window.cadOutlineOf) return;
+      let o = null;
+      try {
+        o = window.cadOutlineOf(m);
+      } catch (e) {}
+      if (!o) return;
+      const q = dd(o.poly);
+      if (q.length < 3) return;
+      const c = [0, 0];
+      q.forEach((p) => {
+        c[0] += p[0] / q.length;
+        c[1] += p[1] / q.length;
+      });
+      const cu = m.userData.curve;
+      let ok2 = (cu && cu.kind === "circle") || (m.geometry && m.geometry.type === "CylinderGeometry");
+      if (!ok2 && q.length > 4) {
+        const span = Math.max(...q.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])));
+        ok2 = q.every((p) => q.some((r) => Math.hypot(r[0] - (2 * c[0] - p[0]), r[1] - (2 * c[1] - p[1])) < 0.02 * span + 1e-4));
+      }
+      if (ok2) out.push({ c, P: o.P });
+    });
+    return out;
+  }
   function refresh() {
+    centers = findCenters();
     targets = gather();
     tint();
     entries = [];
@@ -631,6 +660,11 @@
       const list = pts.map((q) => q.x.toFixed(1) + "," + q.y.toFixed(1)).join(" ");
       s += '<' + (t.closed ? "polygon" : "polyline") + ' points="' + list + '" fill="none" stroke="#35d6ff" stroke-width="2" stroke-dasharray="6 4"/>';
     }
+    if (camera.fov <= 3)
+      centers.forEach((z) => {
+        const p = scr(to3(z.c, z.P, false));
+        if (p.ok) s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#ffffff" stroke="#1c1f26" stroke-width="1.5"/>';
+      });
     svg.innerHTML = s;
   })();
   window.cadDims = { refresh, gather };

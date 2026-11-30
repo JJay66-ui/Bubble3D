@@ -660,7 +660,7 @@
       const list = pts.map((q) => q.x.toFixed(1) + "," + q.y.toFixed(1)).join(" ");
       s += '<' + (t.closed ? "polygon" : "polyline") + ' points="' + list + '" fill="none" stroke="#35d6ff" stroke-width="2" stroke-dasharray="6 4"/>';
     }
-    if (camera.fov <= 3)
+    if (true)
       centers.forEach((z) => {
         const p = scr(to3(z.c, z.P, false));
         if (p.ok) s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#ffffff" stroke="#1c1f26" stroke-width="1.5"/>';

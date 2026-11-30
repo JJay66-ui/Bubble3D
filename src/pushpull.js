@@ -366,8 +366,9 @@
         t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / (ab.lengthSq() || 1)));
       return p.distanceTo(a.clone().addScaledVector(ab, t));
     };
-    const chosen = chs.map((ch) => {
-      const q = A.to(ch.c.clone().sub(off));
+    // a picked edge can be several kernel edges in a row (rounded or cut outlines), so match every piece of it
+    const nearest = (pt) => {
+      const q = A.to(pt.clone().sub(off));
       const cv = new THREE.Vector3(q.x, q.y, q.z);
       let best = null,
         bd = Infinity;
@@ -378,8 +379,26 @@
           best = o.e;
         }
       });
-      if (!best || bd > 0.5) throw new Error("match edge: no kernel edge near the one you picked (closest " + (bd === Infinity ? "none" : (bd * 10).toFixed(1) + " mm") + ")");
-      return best;
+      return { best, bd };
+    };
+    let closest = Infinity;
+    const chosen = [];
+    chs.forEach((ch) => {
+      const samples = [];
+      if (ch.pts && ch.pts.length > 1) {
+        for (let i = 0; i + 1 < ch.pts.length; i++) samples.push(ch.pts[i].clone().add(ch.pts[i + 1]).multiplyScalar(0.5));
+      }
+      samples.push(ch.c);
+      let got = 0;
+      samples.forEach((pt) => {
+        const r = nearest(pt);
+        closest = Math.min(closest, r.bd);
+        if (r.best && r.bd <= 0.5) {
+          chosen.push(r.best);
+          got++;
+        }
+      });
+      if (!got) throw new Error("match edge: no kernel edge near the one you picked (closest " + (closest === Infinity ? "none" : (closest * 10).toFixed(1) + " mm") + ")");
     });
     const edges = [...new Set(chosen)];
     const out = step(kind, () => (kind === "fillet" ? k.fillet(s, edges, size) : k.chamfer(s, edges, size)));

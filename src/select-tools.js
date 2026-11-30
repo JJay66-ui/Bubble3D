@@ -804,8 +804,12 @@
     "wheel",
     (e) => {
       e.preventDefault();
-      dist = Math.min(60, Math.max(4, dist * Math.exp(e.deltaY * 0.0015)));
-      updateCamera();
+      const nd = dist * Math.exp(e.deltaY * 0.0015);
+      if (window.cadZoomAbout) window.cadZoomAbout(nd, e.clientX, e.clientY);
+      else {
+        dist = Math.min(60, Math.max(4, nd));
+        updateCamera();
+      }
     },
     { passive: false }
   );

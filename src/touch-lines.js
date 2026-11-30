@@ -163,8 +163,12 @@
     if (nav) {
       yaw -= (n.mx - nav.mx) * 0.008;
       pitch = Math.min(1.5, Math.max(-1.5, pitch + (n.my - nav.my) * 0.008));
-      dist = Math.min(60, Math.max(4, (dist * nav.d) / n.d));
-      updateCamera();
+      const nd = (dist * nav.d) / n.d;
+      if (window.cadZoomAbout) window.cadZoomAbout(nd, n.mx, n.my);
+      else {
+        dist = Math.min(60, Math.max(4, nd));
+        updateCamera();
+      }
     }
     nav = n;
   }

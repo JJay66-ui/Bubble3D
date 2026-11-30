@@ -219,6 +219,7 @@
       yaw = data.cam.yaw;
       pitch = data.cam.pitch;
       dist = data.cam.dist;
+      if (window.camTarget) window.camTarget.set(0, 0, 0);
       updateCamera();
     }
     refreshList();

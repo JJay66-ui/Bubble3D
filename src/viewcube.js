@@ -9,14 +9,34 @@
   // ---------- Orthographic camera (a very narrow lens, pulled far back) ----------
   let ortho = false;
   const kOrtho = Math.tan((25 * PI) / 180) / Math.tan((1 * PI) / 180);
+  // The camera looks at camTarget (the middle of the plate until you zoom into a spot).
+  const camTarget = (window.camTarget = new THREE.Vector3());
   updateCamera = function () {
     const d = ortho ? dist * kOrtho : dist;
     camera.position.set(
-      d * Math.cos(pitch) * Math.sin(yaw),
-      d * Math.sin(pitch),
-      d * Math.cos(pitch) * Math.cos(yaw)
+      camTarget.x + d * Math.cos(pitch) * Math.sin(yaw),
+      camTarget.y + d * Math.sin(pitch),
+      camTarget.z + d * Math.cos(pitch) * Math.cos(yaw)
     );
-    camera.lookAt(0, 0, 0);
+    camera.lookAt(camTarget);
+  };
+  // Zoom in or out around the spot under the finger or cursor, so that spot stays put.
+  window.cadZoomAbout = function (newDist, cx, cy) {
+    const nd = Math.min(60, Math.max(4, newDist)),
+      old = dist;
+    const r = el.getBoundingClientRect();
+    const ndc = { x: ((cx - r.left) / r.width) * 2 - 1, y: -((cy - r.top) / r.height) * 2 + 1 };
+    camera.updateMatrixWorld();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(ndc, camera);
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), camTarget);
+    const hit = rc.ray.intersectPlane(plane, new THREE.Vector3());
+    if (hit && old > 0) {
+      camTarget.add(hit.sub(camTarget).multiplyScalar(1 - nd / old));
+      camTarget.clampScalar(-60, 60);
+    }
+    dist = nd;
+    updateCamera();
   };
   function setOrtho(on) {
     ortho = on;

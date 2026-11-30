@@ -550,6 +550,43 @@
       }
     });
   }
+  // Flat shapes drawn inside each other sit on the same plane and their colors bleed through.
+  // Give each one its own tiny depth push: the smaller the shape, the closer to you it is drawn.
+  const box = new THREE.Box3(),
+    sz = new THREE.Vector3();
+  function layerFlat() {
+    const flat = [];
+    shapes.forEach((m) => {
+      if (m.visible === false || !m.material || m.userData.screw) return;
+      box.setFromObject(m);
+      box.getSize(sz);
+      const k = ["x", "y", "z"].filter((a) => sz[a] < 0.06);
+      if (k.length !== 1) return;
+      const o = others(k[0]);
+      flat.push({ m, area: sz[o[0]] * sz[o[1]], key: k[0] + (Math.round(((box.min[k[0]] + box.max[k[0]]) / 2) * 20) / 20) });
+    });
+    const groups = {};
+    flat.forEach((f) => (groups[f.key] = groups[f.key] || []).push(f));
+    Object.values(groups).forEach((g) => {
+      g.sort((p, q) => q.area - p.area);
+      g.forEach((f, i) => {
+        const mat = f.m.material;
+        const fac = g.length > 1 ? -(i + 1) : 0,
+          un = g.length > 1 ? -4 * (i + 1) : 0;
+        if (mat.polygonOffsetFactor !== fac || !mat.polygonOffset === (g.length > 1)) {
+          mat.polygonOffset = g.length > 1;
+          mat.polygonOffsetFactor = fac;
+          mat.polygonOffsetUnits = un;
+          mat.needsUpdate = true;
+        }
+      });
+    });
+  }
+  setInterval(() => {
+    try {
+      layerFlat();
+    } catch (e) {}
+  }, 400);
   setInterval(() => {
     if (editing) return; // don't shuffle things under the box while typing
     try {

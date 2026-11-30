@@ -496,7 +496,7 @@
       });
       const cu = m.userData.curve;
       let ok2 = (cu && cu.kind === "circle") || (m.geometry && m.geometry.type === "CylinderGeometry");
-      if (!ok2 && q.length > 4) {
+      if (!ok2 && q.length >= 4) {
         const span = Math.max(...q.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])));
         ok2 = q.every((p) => q.some((r) => Math.hypot(r[0] - (2 * c[0] - p[0]), r[1] - (2 * c[1] - p[1])) < 0.02 * span + 1e-4));
       }

@@ -644,9 +644,11 @@
   // Highlighted bodies + tapping Union / Subtract / Intersect = it just happens.
   function autoBool(kind) {
     const sel = (window.cadSelObjs ? window.cadSelObjs() : []).filter((m) => bodies().includes(m));
+    if (typeof selected !== "undefined" && selected && bodies().includes(selected) && !sel.includes(selected)) sel.push(selected);
     if (sel.length === 1) {
       prof = sel[0];
       mark(prof, true);
+      if (status) status.textContent = "The highlighted body is the first one. Now tap the second.";
       say("First body is the highlighted one. Now tap the second.");
       return;
     }

@@ -58,7 +58,11 @@ scene.add(new THREE.AmbientLight(0xffffff, 0.6));
 const sun = new THREE.DirectionalLight(0xffffff, 0.8);
 sun.position.set(5, 10, 7);
 scene.add(sun);
-scene.add(new THREE.GridHelper(40, 40, 0x4a5568, 0x2d3340));
+const gridHelper = new THREE.GridHelper(40, 40, 0x4a5568, 0x2d3340);
+gridHelper.position.y = -0.05; // just below the floor so it never fights with flat shapes or bottoms
+gridHelper.material.depthWrite = false;
+gridHelper.renderOrder = -1;
+scene.add(gridHelper);
 
 const ground = new THREE.Mesh(
   new THREE.PlaneGeometry(200, 200),

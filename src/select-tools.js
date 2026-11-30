@@ -618,6 +618,17 @@
         } else if (dist < th - 0.01 && slideable(T0, f)) return slideFace(f, -dist);
       }
     }
+    try {
+      if (window.cadFlatExtrude && window.cadSketchHost) {
+        const bb = new THREE.Box3().setFromObject(f.mesh).getSize(new THREE.Vector3());
+        if (Math.min(bb.x, bb.y, bb.z) < 0.1 && window.cadFlatExtrude(f.mesh, f.n, sg * dist)) {
+          clearSel();
+          return say("Done. It is now a solid.");
+        }
+      }
+    } catch (err) {
+      /* fall back to the older method below */
+    }
     const T = topo(f.mesh),
       n = f.n.clone().multiplyScalar(sg),
       P = [],

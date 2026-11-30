@@ -642,6 +642,21 @@
     ok("United " + list.length + " flat shapes into one. Tap it to extrude.");
     return [mesh];
   }
+  // Extrude a flat sketch into a clean closed solid straight from its outline (no triangle patching).
+  window.cadFlatExtrude = function (m, n, signed) {
+    const P = flatInfo(m);
+    if (!P) return false;
+    const k = KR();
+    const shape = flatShape(k, m);
+    const d = kv(n.clone().multiplyScalar(signed));
+    let sol = k.extrude(shape, d.x, d.y, d.z);
+    try {
+      sol = k.unifySameDomain(sol);
+    } catch (e) {}
+    const mesh = meshFrom(k, sol, true);
+    swap([m], [mesh]);
+    return true;
+  };
   function doBool(kind, A, B) {
     if (kind === "union" && !A.userData.height && !B.userData.height) {
       const fu = flatUnion([A, B]);

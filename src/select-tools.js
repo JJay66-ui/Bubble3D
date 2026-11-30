@@ -595,10 +595,34 @@
       n = f.n.clone().multiplyScalar(sg),
       P = [],
       cnt = new Map();
+    // A thin sketch sheet can have its front side split into several pieces. Take every triangle
+    // lying in the same plane facing the same way, so no piece is left behind.
+    let thin = false,
+      ftris = f.tris;
+    {
+      let lo = Infinity,
+        hi = -Infinity;
+      T.tris.forEach((t) =>
+        t.v.forEach((v) => {
+          const q = v.dot(f.n);
+          lo = Math.min(lo, q);
+          hi = Math.max(hi, q);
+        })
+      );
+      if (hi - lo < 0.1) {
+        thin = true;
+        const pl = f.n.dot(f.c);
+        ftris = [];
+        T.tris.forEach((t, j) => {
+          if (t.n.dot(f.n) > 0.9994 && Math.abs(t.v[0].dot(f.n) - pl) < 2e-3) ftris.push(j);
+        });
+        if (!ftris.length) ftris = f.tris;
+      }
+    }
     const add = (a, b, c) => P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
     const addo = sg > 0 ? add : (a, b, c) => add(a, c, b);
     const off = (v) => v.clone().addScaledVector(n, dist);
-    f.tris.forEach((j) => {
+    ftris.forEach((j) => {
       const t = T.tris[j];
       addo(off(t.v[0]), off(t.v[1]), off(t.v[2])); // top
       for (let e = 0; e < 3; e++) {
@@ -614,9 +638,10 @@
       addo(r.a, off(r.b), off(r.a));
     });
     // keep the rest of the original object, so the result is ONE solid
-    const skip = new Set(f.tris);
+    const skip = new Set(ftris);
     T.tris.forEach((t, k) => {
-      if (!skip.has(k)) add(t.v[0], t.v[1], t.v[2]);
+      // going the other way through a thin sheet, its old back and sides end up inside the new solid
+      if (!skip.has(k) && !(thin && sg < 0)) add(t.v[0], t.v[1], t.v[2]);
     });
     const A = f.mesh;
     const g = new THREE.BufferGeometry();

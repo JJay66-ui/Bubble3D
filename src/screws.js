@@ -329,7 +329,7 @@
   const hostEl = document.getElementById("view");
   const V3 = THREE.Vector3;
   const inView = (e) => e.target === hostEl || hostEl.contains(e.target) || e.target === renderer.domElement;
-  const drawing = () => tool === "line" || tool === "rect" || tool === "circle";
+  const drawing = () => tool === "line" || tool === "rect" || tool === "circle" || (window.cadSketchTools && window.cadSketchTools.has(tool));
 
   // select an existing screw and load its size into the panel
   window.cadPickScrew = (m) => pick(m);

@@ -96,7 +96,7 @@
   // ---------- Handle dragging ----------
   function tryHandle(e) {
     if (!selLine) return false;
-    if (tool === "line" || tool === "rect" || tool === "circle") return false; // drawing: never grab a handle
+    if (tool === "line" || tool === "rect" || tool === "circle" || (window.cadSketchTools && window.cadSketchTools.has(tool))) return false; // drawing: never grab a handle
     setRay(e);
     const hit = raycaster.intersectObjects([hA, hB], false)[0];
     if (!hit) return false;

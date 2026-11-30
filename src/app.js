@@ -85,6 +85,15 @@ const ICONS = {
   line: '<svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg>',
   rect: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>',
   circle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+  arc: '<svg viewBox="0 0 24 24"><path d="M4 18A10 10 0 0 1 20 18"/><circle cx="4" cy="18" r="1.5"/><circle cx="20" cy="18" r="1.5"/></svg>',
+  polygon: '<svg viewBox="0 0 24 24"><path d="M12 3l8 6-3 10H7L4 9z"/></svg>',
+  ellipse: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5"/></svg>',
+  spline: '<svg viewBox="0 0 24 24"><path d="M3 17C7 3 11 21 15 9s4-2 6-4"/><circle cx="3" cy="17" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="21" cy="5" r="1.4"/></svg>',
+  text: '<svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>',
+  trim: '<svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/><path d="M12 12l6 6" stroke-dasharray="2 2"/></svg>',
+  offset: '<svg viewBox="0 0 24 24"><path d="M4 18V8a4 4 0 0 1 4-4h10"/><path d="M8 20v-9a3 3 0 0 1 3-3h9" stroke-dasharray="2.5 2"/></svg>',
+  project: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="10" height="8" rx="1"/><path d="M9 11v6M4 20h16"/><path d="M6 17l3 3 3-3"/></svg>',
+  constrain: '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   move: '<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',
   rotate:
     '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/></svg>',
@@ -113,8 +122,17 @@ const ICONS = {
 const tools = [
   ["select", "\u261d\ufe0f", "Select"],
   ["line", "\u2571", "Line"],
+  ["arc", "\u2312", "Arc"],
   ["rect", "\u25ad", "Square"],
   ["circle", "\u25ef", "Circle"],
+  ["polygon", "\u2b20", "Polygon"],
+  ["ellipse", "\u2b2d", "Ellipse"],
+  ["spline", "\u223f", "Spline"],
+  ["text", "T", "Text"],
+  ["trim", "\u2702", "Trim"],
+  ["offset", "\u2550", "Offset"],
+  ["project", "\u2913", "Project"],
+  ["constrain", "\ud83d\udd12", "Constrain"],
   ["move", "\u2725", "Move"],
   ["rotate", "\u21bb", "Rotate"],
   ["chamfer", "\u25e3", "Chamfer"],
@@ -146,7 +164,8 @@ tools.forEach(([id, icon, label]) => {
 // ---- Grouped toolbar: tap a group bubble and its tools fly out to the right ----
 const GROUPS = [
   { id: "g_pick", label: "Select", ids: ["select"] },
-  { id: "g_draw", label: "Draw", ids: ["line", "rect", "circle"] },
+  { id: "g_draw", label: "Draw", ids: ["line", "arc", "rect", "circle", "polygon", "ellipse", "spline", "text"] },
+  { id: "g_sketch", label: "Sketch", ids: ["trim", "offset", "project", "constrain"] },
   { id: "g_move", label: "Place", ids: ["move", "rotate", "align"] },
   {
     id: "g_shape",
@@ -173,7 +192,7 @@ GROUPS.forEach((g) => {
   };
   setHead(g.ids[0]);
   const fly = document.createElement("div");
-  fly.className = "flyout";
+  fly.className = "flyout" + (g.ids.length > 5 ? " wide" : "");
   document.body.appendChild(fly);
   flyouts.push(fly);
   g.ids.forEach((tid) => {
@@ -195,6 +214,9 @@ GROUPS.forEach((g) => {
       fly.style.left = r.right + 10 + "px";
       fly.style.top = Math.max(8, r.top - 4) + "px";
       fly.classList.add("open");
+      const fr = fly.getBoundingClientRect();
+      if (fr.bottom > innerHeight - 8)
+        fly.style.top = Math.max(8, innerHeight - 8 - fr.height) + "px";
     }
   });
   g.head = head;
@@ -272,6 +294,15 @@ function chooseTool(id) {
     line: "Drag on the grid to draw a line.",
     rect: "Drag on the grid to draw a square or rectangle.",
     circle: "Drag from the center outward to draw a circle.",
+    arc: "Tap the start, tap the end, then tap a third point to bend the arc through.",
+    polygon: "Drag from the center outward. Set the number of sides in the bar at the bottom.",
+    ellipse: "Drag from one corner to the opposite corner to draw an oval.",
+    spline: "Tap points for a smooth curve. Tap Finish (or Close) in the bar at the bottom.",
+    text: "Type your text in the bar at the bottom, then tap where it goes.",
+    trim: "Tap the part of a line you want removed between its crossings.",
+    offset: "Tap a line or flat shape to draw a parallel outline. Set the distance in the bar.",
+    project: "Tap a solid to project its edges onto the surface you are drawing on.",
+    constrain: "Pick a rule in the bar, then tap the lines or circles it applies to.",
     move: "Drag a shape to slide it across the grid.",
     rotate: "Drag left or right on a shape to spin it.",
     chamfer:

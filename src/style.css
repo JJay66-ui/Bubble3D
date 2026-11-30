@@ -55,6 +55,13 @@ body {
 }
 .flyout.open {
   display: flex;
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+.flyout.wide.open {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  border-radius: 34px;
 }
 @keyframes pop {
   from {

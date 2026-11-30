@@ -51,6 +51,11 @@
       " view. Pick Line or Square and draw on the first surface facing you. Drag the cube to rotate.";
   }
   window.cadSetView = setView;
+  window.cadSketchHost = {
+    view: () => view,
+    depth: nearestDepth,
+    sheet: sheetFromPoly
+  };
 
   // ---------- The cube widget ----------
   const SIZE = 104;
@@ -504,6 +509,7 @@
       if (s.a.distanceTo(p) < 0.1) return;
       const [A, B] = others(view.axis);
       const sheet = sheetFromPoly(circlePts(s.a, p), A, B, view.axis, s.d, view.sign);
+      sheet.userData.curve = { kind: "circle", c: [s.a[A], s.a[B]], r: s.a.distanceTo(p), axis: view.axis, d: s.d, sign: view.sign };
       perform({
         redo() {
           addToScene(sheet);
@@ -594,7 +600,7 @@
     requestAnimationFrame(frame);
     if (view && (Math.abs(yaw - view.yaw) > 0.02 || Math.abs(pitch - view.pitch) > 0.02)) view = null;
     let show = false;
-    if (view && (DRAW.includes(tool) || tool === "circle") && !(view.name === "Top" && !sk)) {
+    if (view && (DRAW.includes(tool) || tool === "circle" || (window.cadSketchTools && window.cadSketchTools.has(tool))) && !(view.name === "Top" && !sk && !window.cadSketchBusy)) {
       const d = sk ? sk.d : nearestDepth();
       grid.rotation.set(0, 0, 0);
       if (view.axis === "x") grid.rotation.z = PI / 2;

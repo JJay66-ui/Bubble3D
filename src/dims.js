@@ -121,6 +121,16 @@
         o = window.cadOutlineOf(m);
       } catch (e) {}
       if (!o) return;
+      const cu = m.userData.curve;
+      if (cu && cu.kind === "circle" && cu.r > 0.05) {
+        const cc = [0, 0];
+        o.poly.forEach((q) => {
+          cc[0] += q[0] / o.poly.length;
+          cc[1] += q[1] / o.poly.length;
+        });
+        out.push({ kind: "circle", id: m.uuid, mesh: m, c: cc, r: cu.r, pts: [cc], closed: true, P: o.P });
+        return;
+      }
       const pts = dd(o.poly);
       if (pts.length < 3 || pts.length > 24) return;
       let minE = Infinity;
@@ -129,7 +139,7 @@
       out.push({ kind: "sheet", id: m.uuid, mesh: m, pts, closed: true, P: o.P });
     });
     out.forEach((t) => {
-      const n = t.closed ? t.pts.length : t.pts.length - 1;
+      const n = t.kind === "circle" ? 1 : t.closed ? t.pts.length : t.pts.length - 1;
       t.n = n;
       t.locks = [];
       for (let i = 0; i < n; i++) t.locks.push(t.kind === "chain" ? !!t.lines[i].userData.locked : !!(t.mesh.userData.dimLocks && t.mesh.userData.dimLocks[i]));
@@ -140,6 +150,12 @@
     const a = pts[i],
       b = pts[(i + 1) % pts.length];
     return Math.hypot(b[0] - a[0], b[1] - a[1]);
+  };
+  const dimOf = (t, i) => (t.kind === "circle" ? t.r * 2 : edgeLen(t.pts, i, t.closed));
+  const circPts = (c, r, n) => {
+    const o = [];
+    for (let i = 0; i < n; i++) o.push([c[0] + Math.cos((i / n) * 2 * Math.PI) * r, c[1] + Math.sin((i / n) * 2 * Math.PI) * r]);
+    return o;
   };
   const to3 = (p, P, ground) => {
     const [A, B] = others(P.axis);
@@ -185,6 +201,7 @@
   // ------------------------------------------------------------ solving an edit
   function solve(t, i, L) {
     if (!(L > 0.001)) return { err: "A side has to be longer than zero." };
+    if (t.kind === "circle") return { r: L / 2 };
     const pts = t.pts.map((p) => p.slice()),
       n = pts.length;
     const j = (i + 1) % n;
@@ -246,6 +263,41 @@
     const L = toScene(value);
     const r = solve(t, i, L);
     if (r.err) return toast(r.err);
+    if (t.kind === "circle") {
+      const old = t.mesh,
+        cu = old.userData.curve;
+      const poly = circPts(t.c, r.r, 64);
+      const [A, B] = others(t.P.axis);
+      const arr = poly.map((q) => {
+        const o = {};
+        o[A] = q[0];
+        o[B] = q[1];
+        return o;
+      });
+      const nm = window.cadSketchHost.sheet(arr, A, B, t.P.axis, t.P.d, t.P.sign);
+      nm.userData.curve = { kind: "circle", c: t.c.slice(), r: r.r, axis: cu.axis, d: cu.d, sign: cu.sign };
+      nm.userData.dimLocks = [true];
+      if (old.userData._dimOrig !== undefined) nm.userData._dimOrig = old.userData._dimOrig;
+      perform({
+        redo() {
+          removeFromScene(old);
+          addToScene(nm);
+        },
+        undo() {
+          removeFromScene(nm);
+          addToScene(old);
+        }
+      });
+      setTimeout(() => {
+        const dir = new THREE.Vector3();
+        dir[t.P.axis] = t.P.sign;
+        if (window.cadSelectFaceToward) window.cadSelectFaceToward(nm, dir);
+      }, 0);
+      ok("Circle set to " + fmt(L) + " across and locked. Drag the arrow to extrude.");
+      stopEdit();
+      refresh();
+      return;
+    }
     if (t.kind === "chain") {
       const old = t.lines.map((l) => ({ a: l.userData.a.clone(), b: l.userData.b.clone(), lk: !!l.userData.locked }));
       const [A, B] = others(t.P.axis);
@@ -337,7 +389,7 @@
     inp.type = "number";
     inp.step = "any";
     inp.inputMode = "decimal";
-    inp.value = Math.round(toDisplay(edgeLen(en.t.pts, en.i, en.t.closed)) * 100) / 100;
+    inp.value = Math.round(toDisplay(dimOf(en.t, en.i)) * 100) / 100;
     inp.style.cssText = "width:78px;padding:5px 7px;border-radius:10px;border:2px solid #ff9f1a;background:#14171d;color:#fff;font-size:15px;text-align:center";
     ["pointerdown", "pointerup", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
     inp.addEventListener("keydown", (e) => {
@@ -354,7 +406,7 @@
     inp.addEventListener("input", () => {
       const v = parseFloat(inp.value);
       const r = v > 0 ? solve(en.t, en.i, toScene(v)) : null;
-      preview = r && r.pts ? { t: en.t, pts: r.pts } : null;
+      preview = r && r.pts ? { t: en.t, pts: r.pts } : r && r.r ? { t: en.t, pts: circPts(en.t.c, r.r, 48) } : null;
     });
     inp.addEventListener("blur", () => {
       setTimeout(() => {
@@ -390,7 +442,7 @@
     tint();
     entries = [];
     targets.forEach((t) => {
-      for (let i = 0; i < t.n; i++) if (!t.locks[i] && edgeLen(t.pts, i, t.closed) >= 0.15) entries.push({ key: t.id + ":" + i, t, i });
+      for (let i = 0; i < t.n; i++) if (!t.locks[i] && dimOf(t, i) >= 0.15) entries.push({ key: t.id + ":" + i, t, i });
     });
     const keep = new Set(entries.map((e) => e.key));
     pills.forEach((p, k) => {
@@ -422,7 +474,7 @@
       }
       p.en = e;
       if (!(editing && editing.key === e.key)) {
-        const txt = fmt(edgeLen(e.t.pts, e.i, e.t.closed));
+        const txt = (e.t.kind === "circle" ? "\u2300 " : "") + fmt(dimOf(e.t, e.i));
         if (p.text !== txt) {
           p.el.textContent = txt;
           p.text = txt;
@@ -448,7 +500,13 @@
     const placed = new Set();
     // outlines of flat shapes (green while loose, orange once a side is locked)
     targets.forEach((t) => {
-      if (t.kind !== "sheet" || !show) return;
+      if (!show) return;
+      if (t.kind === "circle") {
+        const q = circPts(t.c, t.r, 64).map((x) => scr(to3(x, t.P)));
+        if (q.every((z) => z.ok)) s += '<polygon points="' + q.map((z) => z.x.toFixed(1) + "," + z.y.toFixed(1)).join(" ") + '" fill="none" stroke="' + col(t.locks[0] ? ORANGE : GREEN) + '" stroke-width="3"/>';
+        return;
+      }
+      if (t.kind !== "sheet") return;
       for (let i = 0; i < t.n; i++) {
         const a = scr(to3(t.pts[i], t.P)),
           b = scr(to3(t.pts[(i + 1) % t.pts.length], t.P));
@@ -462,8 +520,19 @@
           p = pills.get(e.key);
         if (!p) return;
         const g = isGround(t);
-        const A = scr(to3(t.pts[e.i], t.P, g)),
+        let A, B;
+        if (t.kind === "circle") {
+          const [ua] = others(t.P.axis);
+          const c0 = t.c.slice(),
+            c1 = t.c.slice();
+          c0[0] -= t.r;
+          c1[0] += t.r;
+          A = scr(to3(c0, t.P));
+          B = scr(to3(c1, t.P));
+        } else {
+          A = scr(to3(t.pts[e.i], t.P, g));
           B = scr(to3(t.pts[(e.i + 1) % t.pts.length], t.P, g));
+        }
         const len = Math.hypot(B.x - A.x, B.y - A.y);
         if (!A.ok || !B.ok || len < 36) {
           p.el.style.display = "none";
@@ -489,7 +558,7 @@
           px = -px;
           py = -py;
         }
-        const off = 30;
+        const off = t.kind === "circle" ? len / 2 + 30 : 30;
         const a2 = { x: A.x + px * off, y: A.y + py * off },
           b2 = { x: B.x + px * off, y: B.y + py * off };
         const c = "#9aa4b5";

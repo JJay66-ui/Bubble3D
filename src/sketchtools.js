@@ -12,7 +12,7 @@
   const ok = (t) => (window.cadToast ? window.cadToast(t, true) : (hint.textContent = t));
   const T = 0.02;
   const YELLOW = 0xffd23f,
-    GREEN = 0x59d98e;
+    GREEN = 0x35d6ff;
 
   // ---------------------------------------------------------------- options bar
   const bar = document.createElement("div");
@@ -735,7 +735,7 @@
     geo.deleteAttribute("normal");
     geo.deleteAttribute("uv");
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x6aa9ff, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb4b9c2, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide }));
     m.userData.imported = true;
     m.userData.height = 0;
     m.userData.isText = true;
@@ -1292,7 +1292,7 @@
         tint(objs, false);
       }
     });
-    ok(RULE[con.type] + " locked" + (sol.edits.length ? ". The second one moved to match." : ". They already matched.") + " They stay locked if you move either one. Locked lines are green.");
+    ok(RULE[con.type] + " locked" + (sol.edits.length ? ". The second one moved to match." : ". They already matched.") + " They stay locked if you move either one. Rule-locked lines are blue.");
   }
   // keep locked rules true after the user moves things
   function resolveAll() {

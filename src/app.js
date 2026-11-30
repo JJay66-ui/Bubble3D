@@ -406,7 +406,8 @@ function groundPoint(e) {
   );
 }
 
-const colors = [0x4f9dff, 0xff7a59, 0x59d98e, 0xffd166, 0xb38bff];
+const CAD_GREY = 0xb4b9c2;
+const colors = [CAD_GREY];
 let colorIndex = 0;
 function nextColor() {
   return colors[colorIndex++ % colors.length];

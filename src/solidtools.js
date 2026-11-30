@@ -131,6 +131,7 @@
       };
     return null;
   }
+  window.cadOutlineOf = outlineOf;
   function pts3(o) {
     const [A, B] = others(o.P.axis);
     let q = o.poly.filter((p, i, a) => i === 0 || Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 1e-6);

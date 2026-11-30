@@ -304,7 +304,7 @@
     g.computeVertexNormals();
     const m = new THREE.Mesh(
       g,
-      new THREE.MeshStandardMaterial({ color: 0x6aa9ff, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide })
+      new THREE.MeshStandardMaterial({ color: 0xb4b9c2, metalness: 0.1, roughness: 0.6, side: THREE.DoubleSide })
     );
     m.userData.imported = true;
     m.userData.height = 0;
@@ -545,7 +545,7 @@
       const g = new THREE.BoxGeometry(size.x, size.y, size.z);
       const m = new THREE.Mesh(
         g,
-        new THREE.MeshStandardMaterial({ color: 0x6aa9ff, metalness: 0.1, roughness: 0.6 })
+        new THREE.MeshStandardMaterial({ color: 0xb4b9c2, metalness: 0.1, roughness: 0.6 })
       );
       m.position.set(0, 0, 0);
       m.position[A] = (c[0][A] + c[2][A]) / 2;

@@ -425,12 +425,41 @@
   askBox.append(askTxt, askPlate, askObj, askX);
   document.body.appendChild(askBox);
   let askD = 0;
-  function askWhere(topY) {
+  // outline of the object in question, shown while the pop-up is open
+  let askOutline = null;
+  const clearOutline = () => {
+    if (askOutline) {
+      scene.remove(askOutline);
+      askOutline.geometry.dispose();
+      askOutline = null;
+    }
+  };
+  const setOutlineHot = (hot) => {
+    if (askOutline) askOutline.material.color.setHex(hot ? 0x3dffa0 : 0xffd23f);
+  };
+  function showOutline(obj) {
+    clearOutline();
+    if (!obj || !obj.geometry) return;
+    obj.updateMatrixWorld(true);
+    askOutline = new THREE.LineSegments(new THREE.EdgesGeometry(obj.geometry, 20), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
+    askOutline.matrixAutoUpdate = false;
+    askOutline.matrix.copy(obj.matrixWorld);
+    askOutline.renderOrder = 9;
+    askOutline.userData.noPick = true;
+    scene.add(askOutline);
+  }
+  askObj.addEventListener("pointerenter", () => setOutlineHot(true));
+  askObj.addEventListener("pointerleave", () => setOutlineHot(false));
+  function askWhere(topY, obj) {
+    showOutline(obj);
     askD = topY;
     askObj.textContent = "The object (" + Math.round(topY * 10) + " mm up)";
     askBox.style.display = "flex";
   }
-  const closeAsk = () => (askBox.style.display = "none");
+  const closeAsk = () => {
+    askBox.style.display = "none";
+    clearOutline();
+  };
   askPlate.onclick = () => {
     topChoice = { d: 0, tool };
     closeAsk();

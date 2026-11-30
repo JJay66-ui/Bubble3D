@@ -1527,4 +1527,5 @@
       a.quaternion.setFromUnitVectors(UP, dir);
     });
   })();
+  window.cadKit = { K, step, asSolid, absSolid, bbox };
 })();

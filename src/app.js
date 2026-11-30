@@ -85,6 +85,23 @@ const ICONS = {
   line: '<svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/></svg>',
   rect: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>',
   circle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+  extrude: '<svg viewBox="0 0 24 24"><path d="M6 20h12M8 20V9l4-4 4 4v11"/><path d="M12 5v-3M10 3l2-2 2 2"/></svg>',
+  revolve: '<svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M12 6h6v12h-6"/><ellipse cx="12" cy="6" rx="6" ry="2"/></svg>',
+  loft: '<svg viewBox="0 0 24 24"><rect x="4" y="16" width="16" height="4" rx="1"/><rect x="8" y="4" width="8" height="3" rx="1"/><path d="M4 16L8 7M20 16L16 7"/></svg>',
+  sweep: '<svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><path d="M8 17C14 15 10 8 18 6"/><path d="M16 4l3 1-1 3"/></svg>',
+  fill: '<svg viewBox="0 0 24 24"><path d="M4 8c4-4 12-4 16 0v8c-4 4-12 4-16 0z"/><path d="M4 12c4 3 12 3 16 0" stroke-dasharray="2 2"/></svg>',
+  emboss: '<svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="1"/><rect x="8" y="7" width="8" height="7" rx="1"/></svg>',
+  shell: '<svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="1.5"/><rect x="8" y="10" width="8" height="10" rx="1" stroke-dasharray="2 2"/></svg>',
+  offsetface: '<svg viewBox="0 0 24 24"><path d="M4 18h10V8H4z"/><path d="M17 18h3V8h-3" stroke-dasharray="2 2"/><path d="M15 13h5M18 11l2 2-2 2"/></svg>',
+  replaceface: '<svg viewBox="0 0 24 24"><path d="M4 20V6h8v14"/><path d="M16 4v16" /><path d="M13 12h3M14 10l-2 2 2 2"/></svg>',
+  splitbody: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M3 12h18" stroke-dasharray="3 2"/><path d="M12 5v14" stroke-dasharray="1 3"/></svg>',
+  thread: '<svg viewBox="0 0 24 24"><path d="M7 3v18M17 3v18M7 6l10 2M7 10l10 2M7 14l10 2M7 18l10 2"/></svg>',
+  union: '<svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>',
+  subtract: '<svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="5" stroke-dasharray="2 2"/></svg>',
+  intersect: '<svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/><path d="M12 7a6 6 0 0 1 0 10a6 6 0 0 1 0-10z"/></svg>',
+  scale: '<svg viewBox="0 0 24 24"><rect x="3" y="11" width="10" height="10" rx="1"/><rect x="9" y="3" width="12" height="12" rx="1" stroke-dasharray="2 2"/><path d="M13 11l7-7"/></svg>',
+  mirror: '<svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2"/><path d="M4 18l6-12v12z"/><path d="M20 18l-6-12v12z" stroke-dasharray="2 2"/></svg>',
+  pattern: '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="5" height="6" rx="1"/><rect x="9.5" y="9" width="5" height="6" rx="1"/><rect x="16" y="9" width="5" height="6" rx="1" stroke-dasharray="2 2"/></svg>',
   arc: '<svg viewBox="0 0 24 24"><path d="M4 18A10 10 0 0 1 20 18"/><circle cx="4" cy="18" r="1.5"/><circle cx="20" cy="18" r="1.5"/></svg>',
   polygon: '<svg viewBox="0 0 24 24"><path d="M12 3l8 6-3 10H7L4 9z"/></svg>',
   ellipse: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="5.5"/></svg>',
@@ -122,6 +139,23 @@ const ICONS = {
 const tools = [
   ["select", "\u261d\ufe0f", "Select"],
   ["line", "\u2571", "Line"],
+  ["extrude", "⇧", "Extrude"],
+  ["revolve", "↺", "Revolve"],
+  ["loft", "⧖", "Loft"],
+  ["sweep", "⤳", "Sweep"],
+  ["fill", "▨", "Fill"],
+  ["emboss", "▣", "Emboss"],
+  ["shell", "□", "Shell"],
+  ["offsetface", "⇅", "Offset face"],
+  ["replaceface", "⇄", "Match face"],
+  ["splitbody", "✂", "Split body"],
+  ["thread", "≡", "Thread"],
+  ["union", "∪", "Union"],
+  ["subtract", "∖", "Subtract"],
+  ["intersect", "∩", "Intersect"],
+  ["scale", "⤢", "Scale"],
+  ["mirror", "⇔", "Mirror"],
+  ["pattern", "⋯", "Pattern"],
   ["arc", "\u2312", "Arc"],
   ["rect", "\u25ad", "Square"],
   ["circle", "\u25ef", "Circle"],
@@ -166,12 +200,10 @@ const GROUPS = [
   { id: "g_pick", label: "Select", ids: ["select"] },
   { id: "g_draw", label: "Draw", ids: ["line", "arc", "rect", "circle", "polygon", "ellipse", "spline", "text"] },
   { id: "g_sketch", label: "Sketch", ids: ["trim", "offset", "project", "constrain"] },
-  { id: "g_move", label: "Place", ids: ["move", "rotate", "align"] },
-  {
-    id: "g_shape",
-    label: "Shape",
-    ids: ["chamfer", "fillet", "split", "cut"]
-  }
+  { id: "g_create", label: "Create", ids: ["extrude", "revolve", "loft", "sweep", "fill", "emboss"] },
+  { id: "g_modify", label: "Modify", ids: ["chamfer", "fillet", "shell", "offsetface", "replaceface", "thread", "split", "splitbody"] },
+  { id: "g_combine", label: "Combine", ids: ["union", "subtract", "intersect", "cut"] },
+  { id: "g_move", label: "Place", ids: ["move", "rotate", "align", "scale", "mirror", "pattern"] }
 ];
 const flyouts = [];
 function closeFlyouts() {
@@ -312,7 +344,7 @@ function chooseTool(id) {
     cut: "Tap the shape that makes the hole, then tap the solid to cut it. Works on boxes, cylinders and sketch shapes.",
     align: "Tap one shape, then tap a second shape to line the first up with it."
   };
-  hint.textContent = tips[id];
+  hint.textContent = tips[id] || "";
   hideArrow();
 }
 let snapOn = false;

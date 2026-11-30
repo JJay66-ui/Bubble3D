@@ -1016,6 +1016,7 @@
   window.cadTopo = topo;
   window.cadSelFaces = () => selFaces;
   // every body that has something highlighted on it (whole object, a face, or an edge), in the order picked
+  window.cadProfileFaces = profileFaces;
   window.cadSelObjs = () => {
     const out = [];
     const add = (m) => m && !out.includes(m) && out.push(m);

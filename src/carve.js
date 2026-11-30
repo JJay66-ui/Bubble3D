@@ -743,7 +743,12 @@
       const T = window.cadTopo(A),
         tgt = new Map(),
         kk = (v) => Math.round(v.x * 1e3) + "," + Math.round(v.y * 1e3) + "," + Math.round(v.z * 1e3);
-      f.tris.forEach((j) => T.tris[j].v.forEach((v) => tgt.set(kk(v), true)));
+      // every highlighted face of this object, plus the flat pieces of the same profile that touch it, move together
+      const group = new Set(window.cadProfileFaces ? window.cadProfileFaces(T, f) : [f]);
+      (window.cadSelFaces ? window.cadSelFaces() : []).forEach((g) => {
+        if (g.mesh === A && g.planar && g.n.dot(f.n) > 0.9994) (window.cadProfileFaces ? window.cadProfileFaces(T, g) : [g]).forEach((h) => group.add(h));
+      });
+      group.forEach((g) => g.tris.forEach((j) => T.tris[j].v.forEach((v) => tgt.set(kk(v), true))));
       const bb0 = new THREE.Box3().setFromObject(A),
         thick = Math.abs(bb0.getSize(new THREE.Vector3()).dot(new THREE.Vector3(Math.abs(f.n.x), Math.abs(f.n.y), Math.abs(f.n.z))));
       if (d < 0 && thick < 0.1 && window.cadFaceExtrude) return window.cadFaceExtrude(d); // thin sheet: build the other way

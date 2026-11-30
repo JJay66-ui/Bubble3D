@@ -632,7 +632,13 @@
     else r = k.common(a, b);
     const sols = solidsOf(k, r).filter((x) => Math.abs(k.getVolume(x)) > 1e-6);
     if (!sols.length) throw new Error(kind === "intersect" ? "those two bodies don't overlap" : "nothing was left");
-    if (kind === "union" && sols.length > 1) throw new Error("those two bodies don't touch or overlap, so there's nothing to merge");
+    if (kind === "union" && sols.length > 1) {
+      // they only meet at an edge or point, or sit apart: keep them together as one object instead of failing
+      const one = meshFrom(k, r, false);
+      swap([A, B], [one]);
+      ok("Joined into one object. They only touch at an edge or a point (or have a small gap), so they could not melt into a single solid. Push them into each other to fully merge.");
+      return [one];
+    }
     if (kind === "subtract" && sols.length === 1 && Math.abs(Math.abs(k.getVolume(sols[0])) - va) < 1e-5) throw new Error("the second body doesn't overlap the first, so nothing was cut");
     const out = sols.map((x) => meshFrom(k, x, true));
     if (kind === "subtract" && !opt.keep) swap([A, B], out);

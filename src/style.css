@@ -413,3 +413,11 @@ body {
   z-index: 6;
   display: none;
 }
+
+#objs .headbtns {
+  display: flex;
+  gap: 6px;
+}
+#objs.collapsed .head {
+  border-bottom: none;
+}

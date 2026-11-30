@@ -521,7 +521,18 @@ function selectFromList(o) {
   }
   refreshList();
 }
+const objsBox = document.getElementById("objs");
+function setObjsOpen(open) {
+  objlist.style.display = open ? "" : "none";
+  document.getElementById("showall").textContent = open ? "Hide all" : "Show all";
+  document.getElementById("unhide").style.display = open ? "" : "none";
+  objsBox.classList.toggle("collapsed", !open);
+}
+setObjsOpen(false); // starts compressed
 document.getElementById("showall").addEventListener("click", () => {
+  setObjsOpen(objlist.style.display === "none");
+});
+document.getElementById("unhide").addEventListener("click", () => {
   [...shapes, ...lines].forEach((o) => (o.visible = true));
   refreshList();
 });

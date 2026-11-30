@@ -560,6 +560,32 @@
     slideFace(f, d);
     return true;
   };
+  // A hook, a plate and a block meeting at one end are one profile: flat faces in the same plane that touch.
+  function profileFaces(T, f) {
+    const pl = f.n.dot(f.c);
+    const cand = T.faces.filter((g) => g !== f && g.planar && g.n.dot(f.n) > 0.9994 && Math.abs(g.c.dot(f.n) - pl) < 2e-3);
+    const vs = (g) => {
+      const o = [];
+      g.tris.forEach((j) => T.tris[j].v.forEach((v) => o.push(v)));
+      return o;
+    };
+    let pts = vs(f);
+    const out = [f];
+    let grew = true;
+    while (grew) {
+      grew = false;
+      cand.forEach((g) => {
+        if (out.includes(g)) return;
+        const gv = vs(g);
+        if (gv.some((a) => pts.some((b) => a.distanceToSquared(b) < 0.0144))) {
+          out.push(g);
+          pts = pts.concat(gv);
+          grew = true;
+        }
+      });
+    }
+    return out;
+  }
   function faceExtrude(dist) {
     const f = selFaces[0];
     if (!f) return;
@@ -579,7 +605,8 @@
         })
       );
       const th = hi - lo;
-      if (sg > 0 && slideable(T0, f)) return slideFace(f, dist);
+      const whole = profileFaces(T0, f).length === 1; // sliding one face would leave its neighbours behind
+      if (sg > 0 && whole && slideable(T0, f)) return slideFace(f, dist);
       if (sg < 0) {
         if (th < 0.1) {
           // thin sheet: the other way means growing from its back face
@@ -587,7 +614,7 @@
           T0.faces.forEach((g) => {
             if (g.planar && g.n.dot(f.n) < -0.99 && (!back || g.c.dot(f.n) < back.c.dot(f.n))) back = g;
           });
-          if (back && slideable(T0, back)) return slideFace(back, dist);
+          if (back && whole && slideable(T0, back)) return slideFace(back, dist);
         } else if (dist < th - 0.01 && slideable(T0, f)) return slideFace(f, -dist);
       }
     }
@@ -617,6 +644,11 @@
           if (t.n.dot(f.n) > 0.9994 && Math.abs(t.v[0].dot(f.n) - pl) < 2e-3) ftris.push(j);
         });
         if (!ftris.length) ftris = f.tris;
+      } else {
+        // Same idea for a solid: flat pieces of one profile that touch each other are pushed together.
+        profileFaces(T, f).forEach((g) => {
+          if (g !== f) ftris = ftris.concat(g.tris);
+        });
       }
     }
     const add = (a, b, c) => P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);

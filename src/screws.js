@@ -359,18 +359,43 @@
     stopPlacing();
     say(
       Math.abs(n.y) > 0.99
-        ? "Screw placed. Drag the screw to move it, drag the two rings to tilt it, then press Set to cut the hole."
-        : "Screw placed. Drag the rings to tilt it. Holes are cut for upright screws (use Upright).",
+        ? "Screw placed. Drag the screw to move it, drag the two curved arrows to tilt it, then press Set to cut the hole."
+        : "Screw placed. Drag the curved arrows to tilt it. Holes are cut for upright screws (use Upright).",
       true
     );
   }
 
   let drag = null,
     ringsOn = true;
-  // ---- rotation rings: two half circles (180 degrees each) ----
+  // ---- rotation arrows: two curved double-headed arrows (red = swings sideways, blue = front/back) ----
   const ringMat = (c) => new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.9 });
   const mkRing = (c, flat) => {
-    const g = new THREE.TorusGeometry(1, 0.035, 8, 64, Math.PI);
+    // a curved double-headed arrow: an arc with a cone at each end showing which ways it turns
+    const a0 = (22 * Math.PI) / 180,
+      a1 = (158 * Math.PI) / 180;
+    const parts = [];
+    const arc = new THREE.TorusGeometry(1, 0.045, 8, 48, a1 - a0);
+    arc.rotateZ(a0);
+    parts.push(arc.toNonIndexed());
+    const H = 0.3;
+    const head = (theta, flip) => {
+      const g = new THREE.ConeGeometry(0.12, H, 14);
+      g.rotateZ(theta + (flip ? Math.PI : 0)); // +y now points along the way the arrow travels
+      const dir = flip ? [Math.sin(theta), -Math.cos(theta)] : [-Math.sin(theta), Math.cos(theta)];
+      g.translate(Math.cos(theta) + dir[0] * (H / 2), Math.sin(theta) + dir[1] * (H / 2), 0);
+      return g.toNonIndexed();
+    };
+    parts.push(head(a1, false), head(a0, true));
+    let n = 0;
+    parts.forEach((g) => (n += g.attributes.position.count));
+    const P = new Float32Array(n * 3);
+    let o = 0;
+    parts.forEach((g) => {
+      P.set(g.attributes.position.array, o);
+      o += g.attributes.position.array.length;
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(P, 3));
     if (!flat) g.rotateY(Math.PI / 2);
     const r = new THREE.Mesh(g, ringMat(c));
     r.renderOrder = 999;

@@ -941,7 +941,15 @@
 
   window.cadTopo = topo;
   window.cadSelFaces = () => selFaces;
-  window.cadSelObjs = () => selObjs.slice();
+  // every body that has something highlighted on it (whole object, a face, or an edge), in the order picked
+  window.cadSelObjs = () => {
+    const out = [];
+    const add = (m) => m && !out.includes(m) && out.push(m);
+    selObjs.forEach(add);
+    selFaces.forEach((f) => add(f.mesh));
+    selEdges.forEach((c) => add(c.mesh));
+    return out;
+  };
   window.cadFaceExtrude = (d) => faceExtrude(d);
   // select the flat face of a mesh that points most toward dir (used right after drawing a sheet)
   window.cadSelectFaceToward = function (mesh, dir) {

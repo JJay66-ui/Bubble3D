@@ -122,6 +122,14 @@
       } catch (e) {}
       if (!o) return;
       const cu = m.userData.curve;
+      const g0 = m.geometry;
+      if (!cu && g0 && g0.type === "CylinderGeometry" && !(m.userData.height > 0)) {
+        const r0 = g0.parameters.radiusTop * m.scale.x;
+        if (r0 > 0.05) {
+          out.push({ kind: "circle", ground: true, id: m.uuid, mesh: m, c: [m.position.x, m.position.z], r: r0, pts: [[m.position.x, m.position.z]], closed: true, P: { axis: "y", d: 0.03, sign: 1 } });
+          return;
+        }
+      }
       if (cu && cu.kind === "circle" && cu.r > 0.05) {
         const cc = [0, 0];
         o.poly.forEach((q) => {
@@ -263,6 +271,37 @@
     const L = toScene(value);
     const r = solve(t, i, L);
     if (r.err) return toast(r.err);
+    if (t.kind === "circle" && t.ground) {
+      const m = t.mesh,
+        og = m.geometry,
+        oe = m.userData.edges,
+        oscale = m.scale.x,
+        r1 = r.r;
+      const ng = new THREE.CylinderGeometry(r1, r1, 1, 48);
+      const ne = new THREE.LineSegments(new THREE.EdgesGeometry(ng), new THREE.LineBasicMaterial({ color: 0xffffff }));
+      const swap = (g, e, sc) => {
+        m.geometry = g;
+        if (m.userData.edges) m.remove(m.userData.edges);
+        m.userData.edges = e;
+        m.add(e);
+        m.scale.x = sc;
+        m.scale.z = sc;
+      };
+      perform({
+        redo() {
+          swap(ng, ne, 1);
+          m.userData.dimLocks = [true];
+        },
+        undo() {
+          swap(og, oe, oscale);
+          m.userData.dimLocks = [];
+        }
+      });
+      ok("Circle set to " + fmt(L) + " across and locked. Tap it to extrude.");
+      stopEdit();
+      refresh();
+      return;
+    }
     if (t.kind === "circle") {
       const old = t.mesh,
         cu = old.userData.curve;

@@ -55,9 +55,36 @@
   // A cut gives back a "compound" holding one solid; chamfer and fillet need the solid itself
   const asSolid = (k, s) => {
     try {
-      if (k.getShapeType(s) === "solid") return s;
+      const ty = k.getShapeType(s);
+      if (ty === "solid") return s;
       const so = k.getSubShapes(s, "solid");
       if (so.length === 1) return so[0];
+      if (so.length > 1) {
+        // several pieces: keep the biggest one
+        let best = so[0],
+          bv = -Infinity;
+        so.forEach((q) => {
+          let v = 0;
+          try {
+            v = Math.abs(k.getVolume(q));
+          } catch (e) {}
+          if (v > bv) {
+            bv = v;
+            best = q;
+          }
+        });
+        return best;
+      }
+      // a closed shell that never became a solid
+      const sh = ty === "shell" ? [s] : k.getSubShapes(s, "shell");
+      if (sh.length) {
+        for (const q of sh) {
+          try {
+            const r = k.makeSolid ? k.makeSolid(q) : k.solidFromShell(q);
+            if (r && k.getShapeType(r) === "solid") return r;
+          } catch (e) {}
+        }
+      }
     } catch (e) {}
     return s;
   };
@@ -401,6 +428,11 @@
       if (!got) throw new Error("match edge: no kernel edge near the one you picked (closest " + (closest === Infinity ? "none" : (closest * 10).toFixed(1) + " mm") + ")");
     });
     const edges = [...new Set(chosen)];
+    let sty = "?";
+    try {
+      sty = k.getShapeType(s);
+    } catch (e) {}
+    if (sty !== "solid") throw new Error("the rebuilt shape is a " + sty + ", not a closed solid (it may have gaps or several pieces)");
     const out = step(kind, () => (kind === "fillet" ? k.fillet(s, edges, size) : k.chamfer(s, edges, size)));
     const t = step("mesh result", () => k.tessellate(out, 0.05, 0.3));
     const P = new Float32Array(t.indices.length * 3);

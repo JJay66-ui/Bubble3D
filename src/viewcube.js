@@ -568,7 +568,7 @@
         }
       });
       lock = null;
-      hint.textContent = "Circle made. Use Extrude out or Extrude other way at the bottom right.";
+      hint.textContent = "Circle made. Use Extrude or Subtract at the bottom right.";
       selectSheet(sheet);
       return;
     }
@@ -629,7 +629,7 @@
     }
     if (s.tool === "rect") {
       lock = null;
-      hint.textContent = "Use Extrude out or Extrude other way at the bottom right.";
+      hint.textContent = "Use Extrude or Subtract at the bottom right.";
       selectSheet(made[0]);
     }
   };

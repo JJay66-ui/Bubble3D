@@ -757,8 +757,8 @@
         const i = num(1);
         row(txt("Extrude"), i, txt(u));
         row(
-          btn("Extrude out", () => faceExtrude(toScene(parseFloat(i.value)))),
-          btn("Extrude other way", () => faceExtrude(-toScene(parseFloat(i.value))))
+          btn("Extrude", () => faceExtrude(toScene(parseFloat(i.value)))),
+          btn("Subtract", () => faceExtrude(-toScene(parseFloat(i.value))))
         );
       } else row(txt("Select one face to extrude"));
     }

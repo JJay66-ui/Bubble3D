@@ -651,6 +651,7 @@
       return;
     }
     if (sel.length < 2) return;
+    bar.style.display = "none"; // already highlighted: no "tap the first body" prompt needed
     let cur = sel[0];
     try {
       for (let i = 1; i < sel.length; i++) {

@@ -573,6 +573,13 @@
         const mat = f.m.material;
         const fac = g.length > 1 ? -(i + 1) : 0,
           un = g.length > 1 ? -4 * (i + 1) : 0;
+        // draw order does the real work: bigger first, smaller last, so overlaps never flicker
+        const multi = g.length > 1;
+        f.m.renderOrder = multi ? 1 + i : 0;
+        if (mat.depthWrite === multi) {
+          mat.depthWrite = !multi;
+          mat.needsUpdate = true;
+        }
         if (mat.polygonOffsetFactor !== fac || !mat.polygonOffset === (g.length > 1)) {
           mat.polygonOffset = g.length > 1;
           mat.polygonOffsetFactor = fac;

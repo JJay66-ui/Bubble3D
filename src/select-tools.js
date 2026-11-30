@@ -941,6 +941,7 @@
 
   window.cadTopo = topo;
   window.cadSelFaces = () => selFaces;
+  window.cadSelObjs = () => selObjs.slice();
   window.cadFaceExtrude = (d) => faceExtrude(d);
   // select the flat face of a mesh that points most toward dir (used right after drawing a sheet)
   window.cadSelectFaceToward = function (mesh, dir) {

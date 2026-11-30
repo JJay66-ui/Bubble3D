@@ -639,6 +639,31 @@
     else if (kind === "subtract") swap([A], out);
     else swap([A, B], out);
     ok((kind === "union" ? "United" : kind === "subtract" ? "Subtracted" : "Kept the overlap of") + " the two bodies" + (out.length > 1 ? " into " + out.length + " pieces." : "."));
+    return out;
+  }
+  // Highlighted bodies + tapping Union / Subtract / Intersect = it just happens.
+  function autoBool(kind) {
+    const sel = (window.cadSelObjs ? window.cadSelObjs() : []).filter((m) => bodies().includes(m));
+    if (sel.length === 1) {
+      prof = sel[0];
+      mark(prof, true);
+      say("First body is the highlighted one. Now tap the second.");
+      return;
+    }
+    if (sel.length < 2) return;
+    let cur = sel[0];
+    try {
+      for (let i = 1; i < sel.length; i++) {
+        const out = doBool(kind, cur, sel[i]);
+        if (kind === "subtract" && opt.keep) {
+          /* base stays the first result */
+        }
+        cur = out[0];
+      }
+      if (sel.length > 2) ok((kind === "union" ? "United " : kind === "subtract" ? "Subtracted from " : "Kept the overlap of ") + sel.length + " highlighted bodies.");
+    } catch (err) {
+      toast((kind === "union" ? "Union" : kind === "subtract" ? "Subtract" : "Intersect") + " failed: " + (err && err.message ? err.message : err));
+    }
   }
 
   // ------------------------------------------------------------ baking copies (Scale / Mirror / Pattern)
@@ -1046,7 +1071,9 @@
       lastTool = tool;
       reset();
       if (NEW.has(tool)) setBar(tool);
-      else if (!(window.cadSketchTools && window.cadSketchTools.has(tool))) bar.style.display = "none";
+      if (tool === "union" || tool === "subtract" || tool === "intersect") autoBool(tool);
+      else if (NEW.has(tool)) {
+      } else if (!(window.cadSketchTools && window.cadSketchTools.has(tool))) bar.style.display = "none";
     }
   }, 150);
   addEventListener("keydown", (e) => {

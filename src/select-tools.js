@@ -563,7 +563,7 @@
   // A hook, a plate and a block meeting at one end are one profile: flat faces in the same plane that touch.
   function profileFaces(T, f) {
     const pl = f.n.dot(f.c);
-    const cand = T.faces.filter((g) => g !== f && g.planar && g.n.dot(f.n) > 0.9994 && Math.abs(g.c.dot(f.n) - pl) < 2e-3);
+    const cand = T.faces.filter((g) => g !== f && g.planar && g.n.dot(f.n) > 0.866 && Math.abs(g.c.dot(f.n) - pl) < 3);
     const vs = (g) => {
       const o = [];
       g.tris.forEach((j) => T.tris[j].v.forEach((v) => o.push(v)));

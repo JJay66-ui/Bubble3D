@@ -362,10 +362,14 @@
       Math.abs(m.quaternion.x) + Math.abs(m.quaternion.y) + Math.abs(m.quaternion.z) < 1e-6;
     let info = m.userData.occtG && m.userData.occtG.geo === m.geometry && slid ? m.userData.occtG : null;
     const off = info ? m.position.clone() : new THREE.Vector3(); // how far the object has been moved from its stored solid
+    let srcKind = info ? "stored solid" : "";
     if (!info) {
       const pr = prismAnyAxis(m);
-      if (pr) info = { ax: pr.ax, lo: pr.lo, H: pr.H, s: prismFromPoints(k, pr.pts, pr.H) };
-      else {
+      if (pr) {
+        srcKind = "prism along " + pr.ax;
+        info = { ax: pr.ax, lo: pr.lo, H: pr.H, s: prismFromPoints(k, pr.pts, pr.H) };
+      } else {
+        srcKind = "rebuilt from mesh";
         // shapes with holes, cuts or odd outlines: rebuild the solid from the mesh and merge its flat faces
         const ms = step("solid from mesh", () => meshSolid(k, m, AXES.y));
         let sol = ms.s;
@@ -425,7 +429,7 @@
           got++;
         }
       });
-      if (!got) throw new Error("match edge: no kernel edge near the one you picked (closest " + (closest === Infinity ? "none" : (closest * 10).toFixed(1) + " mm") + ")");
+      if (!got) throw new Error("match edge: no kernel edge near the one you picked (closest " + (closest === Infinity ? "none" : (closest * 10).toFixed(1) + " mm") + "; solid " + srcKind + ", axis " + info.ax + ", moved " + [off.x, off.y, off.z].map((v) => (v * 10).toFixed(0)).join("/") + " mm, " + all.length + " kernel edges)");
     });
     const edges = [...new Set(chosen)];
     let sty = "?";
@@ -433,7 +437,20 @@
       sty = k.getShapeType(s);
     } catch (e) {}
     if (sty !== "solid") throw new Error("the rebuilt shape is a " + sty + ", not a closed solid (it may have gaps or several pieces)");
-    const out = step(kind, () => (kind === "fillet" ? k.fillet(s, edges, size) : k.chamfer(s, edges, size)));
+    // if the size is too big for these edges, try smaller ones before giving up
+    let out = null,
+      used = size,
+      lastErr = null;
+    for (let tryN = 0; tryN < 5 && !out; tryN++) {
+      try {
+        out = kind === "fillet" ? k.fillet(s, edges, used) : k.chamfer(s, edges, used);
+      } catch (e) {
+        lastErr = e;
+        used = used / 2;
+      }
+    }
+    if (!out) throw new Error(kind + ": " + (lastErr && lastErr.message ? lastErr.message : lastErr) + " (also failed at smaller sizes down to " + (used * 20 > 0 ? (used * 10).toFixed(2) : "?") + " mm)");
+    if (used !== size && window.cadToast) window.cadToast("Size was too big for those edges, used " + (used * 10).toFixed(1) + " mm instead.", true);
     const t = step("mesh result", () => k.tessellate(out, 0.05, 0.3));
     const P = new Float32Array(t.indices.length * 3);
     for (let i = 0; i < t.indices.length; i++) {

@@ -42,7 +42,14 @@
   const head = document.createElement("div");
   head.textContent = "☰  Move object";
   head.style.cssText = "padding:2px 2px 8px;color:#9aa4b5;cursor:grab;touch-action:none";
-  wrap.appendChild(head);
+  const xb = document.createElement("button");
+  xb.textContent = "\u2715";
+  xb.setAttribute("aria-label", "Close");
+  xb.style.cssText = "position:absolute;right:6px;top:3px;width:26px;height:26px;border:none;border-radius:13px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;padding:0;cursor:pointer";
+  xb.addEventListener("pointerdown", (e) => e.stopPropagation());
+  let closedFor = null;
+  xb.onclick = () => (closedFor = listSel);
+  wrap.append(head, xb);
   document.body.appendChild(wrap);
   if (typeof makeDraggable === "function") makeDraggable(wrap, head);
 
@@ -142,7 +149,8 @@
         listSel = null;
       }
     }
-    wrap.style.display = listSel ? "block" : "none";
+    if (closedFor && closedFor !== listSel) closedFor = null;
+    wrap.style.display = listSel && closedFor !== listSel ? "block" : "none";
     requestAnimationFrame(loop);
   })();
 })();

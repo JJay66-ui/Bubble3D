@@ -11,7 +11,14 @@
   grid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px 8px 6px";
   const note = document.createElement("div");
   note.style.cssText = "padding:0 10px 8px;color:#9aa4b5;font-size:11px;min-height:14px";
-  wrap.append(head, grid, note);
+  const xb = document.createElement("button");
+  xb.textContent = "\u2715";
+  xb.setAttribute("aria-label", "Close");
+  xb.style.cssText = "position:absolute;right:6px;top:3px;width:26px;height:26px;border:none;border-radius:13px;background:rgba(255,255,255,.14);color:#fff;font-size:13px;padding:0;cursor:pointer";
+  xb.addEventListener("pointerdown", (e) => e.stopPropagation());
+  let closed = false;
+  xb.onclick = () => (closed = true);
+  wrap.append(head, grid, note, xb);
   wrap.dataset.dragkey = "nudge";
   document.body.appendChild(wrap);
   if (typeof makeDraggable === "function") makeDraggable(wrap, head);
@@ -196,7 +203,8 @@
   (function frame() {
     requestAnimationFrame(frame);
     const show = typeof tool !== "undefined" && tool === "move";
-    wrap.style.display = show ? "block" : "none";
+    if (!show) closed = false; // it comes back the next time you pick Move
+    wrap.style.display = show && !closed ? "block" : "none";
     const tm = show ? target() : null;
     gz.visible = !!tm;
     if (tm && !gd) {

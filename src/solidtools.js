@@ -162,7 +162,9 @@
         try {
           u = k.unifySameDomain(shape) || shape;
         } catch (e) {}
-        return window.cadMeshFromSolid(k, u, nextColor());
+        const em = window.cadMeshFromSolid(k, u, nextColor());
+        em.userData.cutResult = false;
+        return em;
       } catch (e) {}
     }
     const t = k.tessellate(shape, 0.05, 0.3);

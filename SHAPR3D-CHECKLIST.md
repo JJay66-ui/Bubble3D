@@ -47,7 +47,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Extrude / fillet / chamfer results are exact solids (OpenCascade)
 - [x] Union / Subtract / Intersect give exact solids with merged faces
 - [x] Subtract uses up the cutter by default (Shapr3D default); "Keep the cutter" option
-- [~] Older tools still make triangle meshes: revolve, sweep, loft, shell, mirror, pattern
+- [x] Revolve, Sweep, Loft, Shell, Mirror, Pattern results are now exact solids too
+- [ ] Revolve / Sweep / Loft: match Shapr3D's step-by-step picking and options
 
 ## Next up
 1. Revolve, Sweep, Loft

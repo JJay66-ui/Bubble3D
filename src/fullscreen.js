@@ -69,7 +69,7 @@
   b.textContent = "⛶";
   b.title = "Full screen";
   b.style.cssText =
-    "position:fixed;right:130px;top:10px;z-index:9;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(28,31,38,.6);color:#fff;font-size:20px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)";
+    "position:fixed;right:130px;top:10px;z-index:9;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(36,38,43,.92);color:#e9ebef;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)";
   b.onclick = toggle;
   document.body.appendChild(b);
   const sync = () => {

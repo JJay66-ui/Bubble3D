@@ -27,12 +27,10 @@
 
   function draw() {
     const ready = !!window.cadKernelReady;
-    box.style.background = ready ? "#1f7a4d" : notes.length ? "#a93226" : "#555";
-    box.textContent =
-      (ready ? "CAD kernel: ready" : "CAD kernel: not loaded yet") +
-      "  |  build r12" +
-      (notes.length ? "\n" + notes.join("\n") : "") +
-      "\n(tap to hide)";
+    box.className = "cad-status " + (ready ? "ready" : notes.length ? "bad" : "wait");
+    box.textContent = (ready ? "Engine ready" : "Loading engine…") + (notes.length ? "\n" + notes.join("\n") : "");
+    // quiet once the engine is up and nothing is wrong
+    if (ready && !notes.length) setTimeout(() => (box.style.display = "none"), 2500);
   }
   box.addEventListener("click", () => (box.style.display = "none"));
   addEventListener("cadkernelready", draw);

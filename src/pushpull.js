@@ -16,10 +16,10 @@
   let tt;
   window.cadToast = (t, ok) => {
     toast.textContent = t;
-    toast.style.background = ok ? "rgba(31,157,85,.95)" : "rgba(192,57,43,.95)";
+    toast.className = "cad-toast " + (ok ? "ok" : "bad");
     toast.style.display = "block";
     clearTimeout(tt);
-    tt = setTimeout(() => (toast.style.display = "none"), 9000);
+    tt = setTimeout(() => (toast.style.display = "none"), ok ? 3500 : 9000);
   };
 
   // ---------- Kernel helpers (tolerant of small API differences) ----------

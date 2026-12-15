@@ -95,7 +95,7 @@
   wrap.style.cssText =
     "position:fixed;right:14px;top:10px;width:" +
     SIZE +
-    "px;z-index:9;border-radius:14px;background:rgba(28,31,38,.6);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);user-select:none;touch-action:none";
+    "px;z-index:9;border-radius:14px;background:rgba(36,38,43,.92);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);user-select:none;touch-action:none";
   const head = document.createElement("div");
   head.textContent = "☰ View";
   head.style.cssText = "font:11px -apple-system,sans-serif;color:#9aa4b5;padding:3px 8px;cursor:grab;touch-action:none";

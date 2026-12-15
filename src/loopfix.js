@@ -90,5 +90,4 @@ function cadPrismPositions(pts, depth) {
     if (window.cadToast) window.cadToast("Closed shape with " + loop.pts.length + " corners. Tap it, then extrude.", true);
     return mesh;
   };
-  if (window.cadToast) window.cadToast("loopfix loaded", true);
 })();

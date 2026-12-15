@@ -35,7 +35,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [ ] Start: Offset, From Plane
 - [x] Draft angle (degrees box)
 - [ ] Pick several profiles at once
-- [ ] Change result by hand (badge menu: New / Union / Subtract / Intersect)
+- [x] Change result by hand: tap the badge (Union / Subtract / Intersect / New body)
 
 ## Fillet and Chamfer (Tools > Fillet / Chamfer)
 - [x] Hover lights the edge; tap edges to pick, tap again to drop

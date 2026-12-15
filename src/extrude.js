@@ -172,6 +172,16 @@
     toB.style.background = "#2f8cff";
     hint.textContent = "Tap the face or point the extrude should reach.";
   };
+  // tap the badge to change the result by hand, like Shapr3D's Boolean badge
+  badge.style.cursor = "pointer";
+  badge.addEventListener("pointerdown", (e) => e.stopPropagation());
+  badge.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!S) return;
+    const order = S.sheet && !S.host ? ["new"] : ["union", "subtract", "intersect", "new"];
+    S.mode = order[(order.indexOf(kind(S.t)) + 1) % order.length];
+    setT(S.t, false, true);
+  });
   box.append(inp, unitL, badge);
   const opts = document.createElement("div");
   opts.style.cssText =
@@ -218,11 +228,12 @@
   }
   function kind(t) {
     if (!S) return "new";
+    if (S.mode) return S.mode; // chosen by hand on the badge
     if (S.sym) return S.sheet && !S.host ? "new" : "union";
     if (!S.sheet) return t >= 0 ? "union" : "subtract";
     return S.host ? (S.intoHost(t) ? "subtract" : "union") : "new";
   }
-  const BADGE = { union: ["Union", "#1f9d55"], subtract: ["Subtract", "#c0392b"], new: ["New body", "#2f8cff"] };
+  const BADGE = { union: ["Union", "#1f9d55"], subtract: ["Subtract", "#c0392b"], intersect: ["Intersect", "#8e44ad"], new: ["New body", "#2f8cff"] };
   function setT(t, fromBox, exact) {
     S.t = exact || fromBox ? t : Math.round(t / STEP) * STEP;
     arrow.position.copy(S.o).addScaledVector(S.n, S.t);
@@ -371,8 +382,12 @@
       const p = prism(k, t),
         kd = kind(t);
       const col = (o) => (o.material && o.material.color ? o.material.color.getHex() : 0xb4b9c2);
-      if (!st.sheet) {
-        const r = clean(k, kd === "union" ? k.fuse(st.s, p) : k.cut(st.s, p));
+      const op = (a, b) => (kd === "union" ? k.fuse(a, b) : kd === "subtract" ? k.cut(a, b) : k.common(a, b));
+      if (kd === "new" && !(st.sheet && !st.host)) {
+        made = [meshFromSolid(k, p, 0xb4b9c2)];
+        gone = st.sheet ? [st.m] : [];
+      } else if (!st.sheet) {
+        const r = clean(k, op(st.s, p));
         if (!(k.getVolume(r) > 1e-6)) throw new Error("nothing would be left");
         made = [meshFromSolid(k, r, col(st.m))];
         gone = [st.m];
@@ -380,7 +395,7 @@
         made = [meshFromSolid(k, p, 0xb4b9c2)];
         gone = [st.m];
       } else {
-        const r = clean(k, kd === "union" ? k.fuse(st.hs, p) : k.cut(st.hs, p));
+        const r = clean(k, op(st.hs, p));
         made = [meshFromSolid(k, r, col(st.host))];
         gone = [st.m, st.host];
       }

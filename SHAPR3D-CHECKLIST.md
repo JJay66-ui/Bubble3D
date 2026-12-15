@@ -48,10 +48,13 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Union / Subtract / Intersect give exact solids with merged faces
 - [x] Subtract uses up the cutter by default (Shapr3D default); "Keep the cutter" option
 - [x] Revolve, Sweep, Loft, Shell, Mirror, Pattern results are now exact solids too
-- [ ] Revolve / Sweep / Loft: match Shapr3D's step-by-step picking and options
+- [x] Revolve: pick profile, pick axis, live see-through preview, type angle, Both sides, Enter/Done
+- [x] Loft: tap sections in order, preview updates live, Enter/Done
+- [x] Sweep: pick profile then path, preview, Enter/Done
+- [ ] Revolve / Loft / Sweep: auto Union/Subtract with bodies they touch (Shapr3D does this)
+- [ ] Revolve angle drag handle (typing works now)
 
 ## Next up
-1. Revolve, Sweep, Loft
 3. Shell, Mirror, Pattern
 4. Constraints in sketches
 5. Cloud save (later)

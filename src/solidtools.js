@@ -247,8 +247,125 @@
     return { pts, closed, lines: Array.from(used) };
   }
 
+  // ------------------------------------------------------------ live preview (Shapr3D style)
+  // The result shows see-through first. Change the value and it updates live.
+  // Enter or Done keeps it, Esc or Cancel drops it.
+  let pend = null;
+  const pv = document.createElement("div");
+  pv.style.cssText =
+    "position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:34;display:none;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(28,31,38,.95);border:1px solid rgba(47,140,255,.7);color:#fff;font:13px -apple-system,sans-serif";
+  const pvLab = document.createElement("span");
+  const pvIn = document.createElement("input");
+  pvIn.inputMode = "decimal";
+  pvIn.style.cssText = "width:64px;padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#14171d;color:#fff;font-size:14px;text-align:center";
+  const pvUnit = document.createElement("span");
+  const pvBoth = document.createElement("button");
+  const pvOk = document.createElement("button");
+  const pvNo = document.createElement("button");
+  [pvBoth, pvOk, pvNo].forEach((b) => (b.style.cssText = "padding:5px 10px;border:none;border-radius:9px;color:#fff;font-size:13px;background:rgba(255,255,255,.16)"));
+  pvOk.style.background = "#2f8cff";
+  pvOk.textContent = "Done";
+  pvNo.textContent = "Cancel";
+  pv.append(pvLab, pvIn, pvUnit, pvBoth, pvOk, pvNo);
+  document.body.appendChild(pv);
+  [pvIn, pvBoth, pvOk, pvNo].forEach((x) => ["pointerdown", "click", "keyup"].forEach((ev) => x.addEventListener(ev, (e) => e.stopPropagation())));
+  function pvShow() {
+    if (!pend) return;
+    if (pend.mesh) scene.remove(pend.mesh);
+    pend.mesh = null;
+    try {
+      const m = pend.build(pend.val, pend.both);
+      m.userData._mat = m.material;
+      m.material = new THREE.MeshStandardMaterial({ color: 0x6fb3ff, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+      m.raycast = () => {};
+      scene.add(m);
+      pend.mesh = m;
+      pvLab.style.color = "";
+    } catch (e) {
+      pvLab.style.color = "#ff8a80";
+      hint.textContent = "Can't make that: " + (e.message || e);
+    }
+  }
+  function offer(o) {
+    pvCancel();
+    pend = Object.assign({ both: false }, o);
+    pvLab.textContent = o.label || "";
+    pvLab.style.display = o.label ? "" : "none";
+    pvIn.style.display = pvUnit.style.display = o.label ? "" : "none";
+    pvIn.value = o.val !== undefined ? o.val : "";
+    pvUnit.textContent = o.unit || "";
+    pvBoth.style.display = o.canBoth ? "" : "none";
+    pvBoth.textContent = "One side";
+    pv.style.display = "flex";
+    pvShow();
+    if (o.label) setTimeout(() => (pvIn.focus(), pvIn.select()), 0);
+  }
+  function pvCancel() {
+    if (!pend) return;
+    if (pend.mesh) scene.remove(pend.mesh);
+    pend = null;
+    pv.style.display = "none";
+  }
+  function pvDone() {
+    if (!pend) return;
+    const p = pend;
+    if (!p.mesh) return toast("Fix the value first: the preview isn't valid.");
+    scene.remove(p.mesh);
+    p.mesh.material = p.mesh.userData._mat;
+    delete p.mesh.raycast;
+    pend = null;
+    pv.style.display = "none";
+    swap(p.old, [p.mesh]);
+    ok(p.msg ? p.msg(p.val) : "Done.");
+    if (p.after) p.after();
+  }
+  let pvT = 0;
+  pvIn.addEventListener("input", () => {
+    const v = parseFloat(pvIn.value);
+    if (!pend || isNaN(v)) return;
+    pend.val = v;
+    clearTimeout(pvT);
+    pvT = setTimeout(pvShow, 120);
+  });
+  pvIn.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") pvDone();
+    if (e.key === "Escape") pvCancel();
+  });
+  pvBoth.onclick = () => {
+    if (!pend) return;
+    pend.both = !pend.both;
+    pvBoth.textContent = pend.both ? "Both sides" : "One side";
+    pvShow();
+  };
+  pvOk.onclick = pvDone;
+  pvNo.onclick = pvCancel;
+  addEventListener("keydown", (e) => {
+    if (!pend || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === "Enter") pvDone();
+    if (e.key === "Escape") pvCancel();
+  });
+  setInterval(() => {
+    if (pend && tool !== pend.tool) pvCancel();
+  }, 200);
+
   // ------------------------------------------------------------ Revolve
   function doRevolve(axisLine) {
+    const first = prof;
+    offer({
+      tool: "revolve",
+      label: "Angle",
+      unit: "°",
+      val: Math.max(1, Math.min(360, opt.angle)),
+      canBoth: true,
+      old: [first],
+      build: (ang, both) => revolveMesh(first, axisLine, ang, both),
+      msg: (ang) => "Revolved " + ang + "°. Undo brings the flat shape back.",
+      after: reset
+    });
+    say("Type the angle (or keep 360) and press Enter. Both sides spins half each way.");
+  }
+  function revolveMesh(prof, axisLine, angIn, both) {
     const k = KR(),
       o = outlineOf(prof);
     if (!o) throw new Error("the profile must be a flat sketch shape");
@@ -260,9 +377,15 @@
       L = Math.hypot(d.x, d.y, d.z);
     if (L < 1e-6) throw new Error("that axis line has no length");
     const ax = { point: a, direction: { x: d.x / L, y: d.y / L, z: d.z / L } };
-    const ang = Math.max(1, Math.min(360, opt.angle));
+    const ang = Math.max(1, Math.min(360, angIn));
+    opt.angle = ang;
     let sol;
-    if (ang >= 359.9) {
+    if (both && ang < 359.9) {
+      sol = k.fuse(k.revolve(face, ax, (ang * PI) / 360), k.revolve(face, ax, (-ang * PI) / 360));
+      try {
+        sol = k.unifySameDomain(sol);
+      } catch (e) {}
+    } else if (ang >= 359.9) {
       // a single full turn can stall the engine, so turn two halves and join them
       sol = k.fuse(k.revolve(face, ax, PI), k.revolve(face, ax, -PI));
       try {
@@ -271,10 +394,7 @@
     } else sol = k.revolve(face, ax, (ang * PI) / 180);
     sol = solidOnly(k, sol);
     if (Math.abs(k.getVolume(sol)) < 1e-6) throw new Error("nothing to spin. The profile may lie on the axis.");
-    const m = meshFrom(k, sol, true);
-    swap([prof], [m]);
-    ok("Revolved " + ang + "°. Undo brings the flat shape back.");
-    reset();
+    return meshFrom(k, sol, true);
   }
 
   // ------------------------------------------------------------ Loft
@@ -313,6 +433,19 @@
   }
   function doLoft() {
     if (list.length < 2) return toast("Tap at least two flat sketch shapes first.");
+    const secs = list.slice();
+    offer({
+      tool: "loft",
+      old: secs,
+      build: () => loftMesh(secs),
+      msg: () => "Lofted " + secs.length + " shapes.",
+      after: () => {
+        reset();
+        setBar("loft");
+      }
+    });
+  }
+  function loftMesh(list) {
     const k = KR();
     let polys = list.map((m) => {
       const o = outlineOf(m);
@@ -325,16 +458,22 @@
     const wires = polys.map((p) => wireK(k, p));
     let sol = k.loft(wires, true, !!opt.ruled);
     sol = solidOnly(k, sol);
-    const m = meshFrom(k, sol, true);
-    const old = list.slice();
-    swap(old, [m]);
-    ok("Lofted " + old.length + " shapes.");
-    reset();
-    setBar("loft");
+    return meshFrom(k, sol, true);
   }
 
   // ------------------------------------------------------------ Sweep
   function doSweep(line) {
+    const first = prof;
+    offer({
+      tool: "sweep",
+      old: [first],
+      build: () => sweepMesh(first, line),
+      msg: () => "Swept along the path. Undo brings the flat shape back.",
+      after: reset
+    });
+    say("Check the preview, then press Enter or Done.");
+  }
+  function sweepMesh(prof, line) {
     const k = KR(),
       o = outlineOf(prof);
     if (!o) throw new Error("the profile must be a flat sketch shape");
@@ -363,10 +502,7 @@
     let sol = k.sweepFull(wire, spine, {});
     sol = solidOnly(k, sol);
     if (Math.abs(k.getVolume(sol)) < 1e-6) throw new Error("the sweep came out empty. Try a profile that sits square to the path.");
-    const m = meshFrom(k, sol, true);
-    swap([prof], [m]);
-    ok("Swept along the path. Undo brings the flat shape back.");
-    reset();
+    return meshFrom(k, sol, true);
   }
 
   // ------------------------------------------------------------ Fill
@@ -1041,7 +1177,9 @@
         list.push(m);
         mark(m, true);
       }
-      return say("Tap each flat shape in order (" + list.length + " picked), then press Loft.");
+      if (list.length >= 2) doLoft();
+      else pvCancel();
+      return say("Tap each flat shape in order (" + list.length + " picked). The preview updates; press Enter or Done to keep it.");
     }
     if (tool === "sweep") {
       if (!prof) {

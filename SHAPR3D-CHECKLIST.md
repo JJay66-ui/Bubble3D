@@ -45,11 +45,12 @@ Legend: [x] done · [~] partly · [ ] not yet
 
 ## Geometry
 - [x] Extrude / fillet / chamfer results are exact solids (OpenCascade)
-- [~] Older tools still make triangle meshes: revolve, sweep, loft, shell, mirror, pattern, booleans
+- [x] Union / Subtract / Intersect give exact solids with merged faces
+- [x] Subtract uses up the cutter by default (Shapr3D default); "Keep the cutter" option
+- [~] Older tools still make triangle meshes: revolve, sweep, loft, shell, mirror, pattern
 
 ## Next up
-1. Union / Subtract / Intersect on exact solids
-2. Revolve, Sweep, Loft
+1. Revolve, Sweep, Loft
 3. Shell, Mirror, Pattern
 4. Constraints in sketches
 5. Cloud save (later)

@@ -48,7 +48,7 @@
     ["pointerdown", "keydown", "keyup"].forEach((ev) => i.addEventListener(ev, (e) => e.stopPropagation()));
     return i;
   };
-  const opt = { sx: 1, sy: 1, sz: 1, uniform: true, keep: true, count: 3, space: 20, circular: false, total: 360, axis: "x", angle: 360, ruled: false, dome: 0, height: 2, raise: true, thick: 2, dist: 2, pitch: 1.5, depth: 0.9, internal: false };
+  const opt = { sx: 1, sy: 1, sz: 1, uniform: true, keep: true, keepCut: false, count: 3, space: 20, circular: false, total: 360, axis: "x", angle: 360, ruled: false, dome: 0, height: 2, raise: true, thick: 2, dist: 2, pitch: 1.5, depth: 0.9, internal: false };
   let status = null;
   const say = (t) => {
     if (status) status.textContent = t;
@@ -155,6 +155,16 @@
   const centroid3 = (P3) => P3.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(P3.length);
 
   function meshFrom(k, shape, solidMesh) {
+    // exact solid with clean merged faces (same as Extrude / Fillet), when it's a single solid
+    if (solidMesh && window.cadMeshFromSolid && !window.cadNoExactMesh) {
+      try {
+        let u = shape;
+        try {
+          u = k.unifySameDomain(shape) || shape;
+        } catch (e) {}
+        return window.cadMeshFromSolid(k, u, nextColor());
+      } catch (e) {}
+    }
     const t = k.tessellate(shape, 0.05, 0.3);
     if (!t || !t.indices || !t.indices.length) throw new Error("the result has no surface to show");
     const P = new Float32Array(t.indices.length * 3);
@@ -682,7 +692,7 @@
     }
     if (kind === "subtract" && sols.length === 1 && Math.abs(Math.abs(k.getVolume(sols[0])) - va) < 1e-5) throw new Error("the second body doesn't overlap the first, so nothing was cut");
     const out = sols.map((x) => meshFrom(k, x, true));
-    if (kind === "subtract" && !opt.keep) swap([A, B], out);
+    if (kind === "subtract" && !opt.keepCut) swap([A, B], out);
     else if (kind === "subtract") swap([A], out);
     else swap([A, B], out);
     ok((kind === "union" ? "United" : kind === "subtract" ? "Subtracted" : "Kept the overlap of") + " the two bodies" + (out.length > 1 ? " into " + out.length + " pieces." : "."));
@@ -716,7 +726,7 @@
     try {
       for (let i = 1; i < sel.length; i++) {
         const out = doBool(kind, cur, sel[i]);
-        if (kind === "subtract" && opt.keep) {
+        if (kind === "subtract" && opt.keepCut) {
           /* base stays the first result */
         }
         cur = out[0];
@@ -930,7 +940,7 @@
       bar.append(toggle(["External", "Internal"], () => opt.internal, (v) => (opt.internal = v)));
       stat("Tap a rod. For Internal, push a cylinder into a body first, then tap that cylinder.");
     } else if (t === "union" || t === "subtract" || t === "intersect") {
-      if (t === "subtract") bar.append(toggle(["Keep the cutter", "Use up the cutter"], () => !opt.keep, (v) => (opt.keep = !v)));
+      if (t === "subtract") bar.append(toggle(["Keep the cutter", "Use up the cutter"], () => !opt.keepCut, (v) => (opt.keepCut = !v)));
       stat(t === "subtract" ? "Tap the body to cut into, then tap the body that cuts." : "Tap the first body, then tap the second.");
     } else if (t === "scale") {
       const sx = inp(opt.sx, 56),

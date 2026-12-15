@@ -276,7 +276,7 @@
       renderer.setSize(old.size.x, old.size.y);
       camera.aspect = old.aspect;
       camera.updateProjectionMatrix();
-      updateCamera();
+      (window.cadCameraSnap || updateCamera)();
       scene.background = old.bg;
       renderer.setClearColor(old.clearC, old.clearA);
       renderer.render(scene, camera);

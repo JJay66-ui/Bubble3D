@@ -709,7 +709,10 @@
         const p = scr(to3(z.c, z.P, false));
         if (p.ok) s += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4" fill="#ffffff" stroke="#1c1f26" stroke-width="1.5"/>';
       });
-    svg.innerHTML = s;
+    if (svg._last !== s) {
+      svg._last = s; // only touch the page when the drawing changed
+      svg.innerHTML = s;
+    }
   })();
   window.cadDims = { refresh, gather };
 })();

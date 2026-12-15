@@ -121,7 +121,9 @@
   );
     // on iPad, a box the app focuses by itself stays quiet (no iPad keyboard); tap it for the keypad
   document.addEventListener("focusin", (e) => {
-    if (coarse() && isNum(e.target) && target !== e.target) e.target.readOnly = true;
+    if (!coarse() || !isNum(e.target) || target === e.target) return;
+    if (e.target.dataset.autopad) open(e.target); // boxes you tapped to edit (dimension numbers) get the keypad
+    else e.target.readOnly = true;
   });
   window.cadKeypad = { close, open: (i) => open(i) };
 })();

@@ -429,6 +429,7 @@
     inp.type = "number";
     inp.step = "any";
     inp.inputMode = "decimal";
+    inp.dataset.autopad = "1"; // on iPad the number keypad opens right away
     inp.value = Math.round(toDisplay(dimOf(en.t, en.i)) * 100) / 100;
     inp.style.cssText = "width:78px;padding:5px 7px;border-radius:10px;border:2px solid #ff9f1a;background:#14171d;color:#fff;font-size:15px;text-align:center";
     ["pointerdown", "pointerup", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));

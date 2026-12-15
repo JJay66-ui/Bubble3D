@@ -121,6 +121,7 @@
     if (e.key === "Enter") commit();
     else if (e.key === "Escape") close();
   });
+  box.className = "cadcard";
   document.body.appendChild(box);
   ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
 

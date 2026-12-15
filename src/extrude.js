@@ -295,6 +295,7 @@
     fromB,
     draftI
   );
+  opts.className = "cadcard wide";
   document.body.appendChild(opts);
   const on = (b, yes) => (b.style.background = yes ? "#2f8cff" : "rgba(255,255,255,.12)");
   function cardSync() {
@@ -364,6 +365,7 @@
     if (e.key === "Enter") commit();
     else if (e.key === "Escape") close();
   });
+  box.className = "cadcard";
   document.body.appendChild(box);
   ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
 

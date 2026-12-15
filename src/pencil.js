@@ -6,6 +6,11 @@
 // In Select, a finger tap still picks things, like in Shapr3D.
 // Load right after app.js so it runs before the drawing tools.
 (function () {
+  // Bigger buttons and boxes on the cards for fingers and the Pencil (iPad)
+  const css = document.createElement("style");
+  css.textContent =
+    "@media (pointer: coarse){.cadcard{font-size:15px!important}.cadcard button,.cadcard select{min-height:40px!important;min-width:44px!important;font-size:15px!important;padding:6px 12px!important}.cadcard input{min-height:40px!important;font-size:17px!important}.cadcard.wide{width:320px!important}}";
+  document.head.appendChild(css);
   const el = renderer.domElement;
   let penSeen = false;
   try {

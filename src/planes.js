@@ -119,6 +119,7 @@
   done.textContent = "Done";
   done.style.cssText = "padding:5px 12px;border:none;border-radius:10px;background:#2f8cff;color:#fff;font-size:13px";
   chip.append(chipText, done);
+  chip.className = "cadcard";
   document.body.appendChild(chip);
   function leave() {
     FP.clear();

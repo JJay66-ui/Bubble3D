@@ -19,6 +19,7 @@
 
   // ------------------------------------------------------------ bar
   const bar = document.createElement("div");
+  bar.className = "cadcard";
   bar.style.cssText =
     "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:30;display:none;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:94vw;padding:9px 12px;border-radius:16px;background:rgba(28,31,38,.95);border:1px solid rgba(255,255,255,.18);color:#fff;font:13px -apple-system,sans-serif";
   document.body.appendChild(bar);
@@ -313,6 +314,7 @@
     });
     return out;
   }
+  pv.className = "cadcard";
   document.body.appendChild(pv);
   [pvIn, pvBoth, pvOk, pvNo].forEach((x) => ["pointerdown", "click", "keyup"].forEach((ev) => x.addEventListener(ev, (e) => e.stopPropagation())));
   function pvShow() {

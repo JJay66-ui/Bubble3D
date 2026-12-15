@@ -3,7 +3,7 @@
 (function () {
   const box = document.createElement("div");
   box.style.cssText =
-    "position:fixed;left:84px;top:10px;z-index:40;max-width:min(70vw,640px);padding:6px 12px;border-radius:14px;font:12px/1.4 -apple-system,sans-serif;color:#fff;background:#555;white-space:pre-wrap;word-break:break-word";
+    "position:fixed;left:96px;top:56px;z-index:40;max-width:min(70vw,640px);padding:6px 12px;border-radius:14px;font:12px/1.4 -apple-system,sans-serif;color:#fff;background:#555;white-space:pre-wrap;word-break:break-word";
   document.body.appendChild(box);
 
   const notes = [];

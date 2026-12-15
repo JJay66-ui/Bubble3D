@@ -73,7 +73,7 @@
   b.onclick = toggle;
   document.body.appendChild(b);
   const sync = () => {
-    b.style.display = standalone() ? "none" : "block";
+    b.style.display = standalone() || isFull() ? "none" : "block"; // in full screen: use the system X or swipe
     b.textContent = isFull() ? "\u2715" : "\u26F6"; // exit sits in the same spot as enter
     b.title = isFull() ? "Exit full screen" : "Full screen";
   };

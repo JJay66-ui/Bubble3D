@@ -29,7 +29,7 @@
 
   // little switch at the bottom left
   const chip = document.createElement("div");
-  chip.style.cssText = "position:fixed;left:96px;bottom:40px;z-index:20;display:flex;gap:6px";
+  chip.style.cssText = "position:fixed;left:96px;top:14px;z-index:20;display:flex;gap:6px";
   chip.className = "cad-chips";
   const mkChip = (txt, fn) => {
     const b = document.createElement("button");

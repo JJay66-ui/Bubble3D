@@ -32,7 +32,7 @@
     face.raycast = rim.raycast = noPick; // never in the way of other picking
     g.add(face, rim);
     if (axis === "x") g.rotation.y = Math.PI / 2;
-    g.position.set(0, S / 2, 0);
+    g.position.set(0, 0, 0); // reaches above and below the plate
     g.visible = false;
     g.userData.planeAxis = axis;
     g.userData.face = face;
@@ -83,7 +83,7 @@
       if (!g.visible) return;
       const a = g.userData.planeAxis;
       const t = raycaster.ray.intersectPlane(new THREE.Plane(AXV[a].clone(), 0), new V3());
-      if (!t || t.y < 0 || t.y > S || Math.abs(a === "x" ? t.z : t.x) > S / 2) return;
+      if (!t || t.y < -S / 2 || t.y > S / 2 || Math.abs(a === "x" ? t.z : t.x) > S / 2) return;
       const dd = t.distanceTo(raycaster.ray.origin);
       if (dd < floorD - 0.05 && (!best || dd < best.dd)) {
         const sign = camera.position[a] >= 0 ? 1 : -1;

@@ -33,10 +33,15 @@
       N[j + 1] = t.normals[j + 2];
       N[j + 2] = -t.normals[j + 1];
     }
-    const g = new THREE.BufferGeometry();
+    let g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(P, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
     g.setIndex(new THREE.BufferAttribute(t.indices, 1));
+    // shade cleanly: flat faces stay perfectly flat, curves (fillets, holes) stay smooth,
+    // sharp edges stay crisp (the engine's shared corner normals caused streaks on flat faces)
+    g = g.toNonIndexed();
+    g.deleteAttribute("normal");
+    g.computeVertexNormals();
     g.computeBoundingBox();
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, metalness: 0.1, roughness: 0.55, side: THREE.DoubleSide }));

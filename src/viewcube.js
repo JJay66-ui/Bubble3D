@@ -235,7 +235,6 @@
     const [A, B] = others(view.axis);
     t[A] = Math.round(t[A] * 2) / 2;
     t[B] = Math.round(t[B] * 2) / 2;
-    if (view.axis !== "y" && t.y < 0) t.y = 0; // the plate is zero: never draw below it
     t[view.axis] = d;
     const nb = endpointNear(t, d);
     if (nb) {
@@ -673,13 +672,7 @@
       show = true;
     }
     grid.visible = show;
-    if (!sk && !(typeof mode !== "undefined" && mode === "arrow")) {
-      shapes.forEach((m) => {
-        if (!m.visible || m.userData.isLine || m.userData.screw) return;
-        const lo = new THREE.Box3().setFromObject(m).min.y;
-        if (lo < -0.01 && lo > -500) m.position.y -= lo; // the plate is zero: nothing sits below it
-      });
-    }
+    // (no floor limit: like Shapr3D, shapes can go below the plate)
     mc.position.copy(camera.position).normalize().multiplyScalar(4);
     mc.lookAt(0, 0, 0);
     mr.render(ms, mc);

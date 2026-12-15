@@ -1,0 +1,401 @@
+// Extrude, the Shapr3D way, on the real CAD engine (OpenCascade).
+// Pick Extrude, tap a sketch shape or any flat face. A blue arrow appears on it.
+// Drag the arrow (it follows your cursor exactly) or just type a distance.
+//  - Pull a body's face out: it grows (Union, green preview).
+//  - Push it in: material is removed (Subtract, red preview).
+//  - A sketch on another body's face: pulling out joins that body, pushing in cuts a pocket.
+//  - A sketch on its own: makes a New body.
+// Enter or tapping empty space finishes. Esc cancels. The result is an exact solid,
+// so curves stay true and later cuts, fillets and chamfers use it directly.
+// Load after pushpull.js and select-tools.js.
+(function () {
+  const V3 = THREE.Vector3;
+  const el = renderer.domElement;
+  const K = () => (window.cadKernelReady ? window.occtKernel : null);
+  const toast = (t, ok) => (window.cadToast ? window.cadToast(t, ok) : (hint.textContent = t));
+  // App space (y up) <-> OCCT space (z up), the same mapping pushpull.js uses.
+  const toO = (v) => ({ x: v.x, y: -v.z, z: v.y });
+  const toA = (p) => new V3(p.x, p.z, -p.y);
+  const STEP = 0.1; // 1 mm
+
+  // ---------- exact solid -> mesh ----------
+  function meshFromSolid(k, s, color) {
+    const t = k.meshShape(s, { linearDeflection: 0.004, angularDeflection: 0.12 });
+    const n = t.vertexCount,
+      P = new Float32Array(n * 3),
+      N = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const j = 3 * i;
+      P[j] = t.positions[j];
+      P[j + 1] = t.positions[j + 2];
+      P[j + 2] = -t.positions[j + 1];
+      N[j] = t.normals[j];
+      N[j + 1] = t.normals[j + 2];
+      N[j + 2] = -t.normals[j + 1];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+    g.setIndex(new THREE.BufferAttribute(t.indices, 1));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, metalness: 0.1, roughness: 0.55, side: THREE.DoubleSide }));
+    // real edges of the solid, not triangle creases
+    let eg;
+    try {
+      const w = k.wireframe(s, 0.004);
+      const pts = [];
+      const gr = w.edgeGroups;
+      for (let i = 0; i < gr.length; i += 3) {
+        let st = gr[i],
+          ct = gr[i + 1];
+        if (st * 3 + ct * 3 > w.points.length) {
+          st /= 3; // groups counted in floats
+          ct /= 3;
+        }
+        for (let q = 0; q < ct - 1; q++) {
+          const a = 3 * (st + q),
+            b = a + 3;
+          pts.push(w.points[a], w.points[a + 2], -w.points[a + 1], w.points[b], w.points[b + 2], -w.points[b + 1]);
+        }
+      }
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+      eg = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff }));
+    } catch (e) {
+      eg = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({ color: 0xffffff }));
+    }
+    m.add(eg);
+    const bb = g.boundingBox;
+    m.userData.edges = eg;
+    m.userData.imported = true;
+    m.userData.cutResult = true;
+    m.userData.height = 0;
+    m.userData.exact = true;
+    m.userData.occtG = { geo: g, s, ax: "y", lo: 0, H: bb.max.y - bb.min.y };
+    return m;
+  }
+  window.cadMeshFromSolid = meshFromSolid;
+  function clean(k, s) {
+    try {
+      const u = k.unifySameDomain(s);
+      return u || s;
+    } catch (e) {
+      return s;
+    }
+  }
+
+  const isSheet = (m) => {
+    if (m.userData.height === 0 && !m.userData.exact && !m.userData.imported) return true;
+    const s = new THREE.Box3().setFromObject(m).getSize(new V3());
+    return Math.min(s.x, s.y, s.z) < 0.06;
+  };
+  const solidOf = (k, m) => window.cadKit.absSolid(k, m);
+
+  // The flat OCCT face under the cursor
+  function faceAt(k, s, p, n) {
+    const v = k.makeVertex(...Object.values(toO(p)));
+    let best = null;
+    k.getSubShapes(s, "face").forEach((f) => {
+      if (k.surfaceType(f) !== "plane") return;
+      const d = k.distanceBetween(v, f);
+      if (d > 0.003 || (best && d >= best.d)) return;
+      const fm = k.meshShape(f, { linearDeflection: 0.05 });
+      if (!fm.vertexCount) return;
+      const fn = new V3(fm.normals[0], fm.normals[2], -fm.normals[1]);
+      if (Math.abs(fn.dot(n)) < 0.995) return;
+      best = { f, d };
+    });
+    return best && best.f;
+  }
+  function center(k, f) {
+    return toA(k.getSurfaceCenterOfMass(f));
+  }
+
+  // ---------- arrow + distance box ----------
+  const arrow = new THREE.Group();
+  const amat = new THREE.MeshBasicMaterial({ color: 0x2f8cff, depthTest: false, transparent: true });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 12), amat);
+  shaft.position.y = 0.8;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 20), amat);
+  head.position.y = 1.85;
+  arrow.add(shaft, head);
+  arrow.renderOrder = 20;
+  shaft.renderOrder = head.renderOrder = 20;
+  arrow.visible = false;
+  scene.add(arrow);
+  const box = document.createElement("div");
+  box.style.cssText =
+    "position:fixed;z-index:33;display:none;align-items:center;gap:6px;padding:5px 8px;border-radius:12px;background:rgba(28,31,38,.95);border:1px solid rgba(47,140,255,.7);color:#fff;font:12px -apple-system,sans-serif;transform:translate(14px,-50%)";
+  const inp = document.createElement("input");
+  inp.inputMode = "decimal";
+  inp.style.cssText = "width:70px;padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#14171d;color:#fff;font-size:14px;text-align:center";
+  const unitL = document.createElement("span");
+  const badge = document.createElement("span");
+  badge.style.cssText = "padding:3px 8px;border-radius:8px;font-weight:600";
+  box.append(inp, unitL, badge);
+  document.body.appendChild(box);
+  ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
+
+  let S = null; // the open extrude
+  let preview = null,
+    want = false;
+
+  function close() {
+    S = null;
+    arrow.visible = false;
+    box.style.display = "none";
+    if (preview) {
+      scene.remove(preview);
+      preview = null;
+    }
+  }
+  function kind(t) {
+    if (!S) return "new";
+    if (!S.sheet) return t >= 0 ? "union" : "subtract";
+    return S.host ? (S.intoHost(t) ? "subtract" : "union") : "new";
+  }
+  const BADGE = { union: ["Union", "#1f9d55"], subtract: ["Subtract", "#c0392b"], new: ["New body", "#2f8cff"] };
+  function setT(t, fromBox) {
+    S.t = Math.round(t / STEP) * STEP;
+    arrow.position.copy(S.o).addScaledVector(S.n, S.t);
+    const kd = kind(S.t);
+    badge.textContent = BADGE[kd][0];
+    badge.style.background = BADGE[kd][1];
+    unitL.textContent = UNITS[unitIndex].name;
+    if (!fromBox) inp.value = Math.round(toDisplay(S.t) * 100) / 100;
+    want = true;
+  }
+  // The solid that this extrude adds or removes, in OCCT space
+  function prism(k, t) {
+    if (!S.sheet) return k.extrude(S.face, ...Object.values(toO(S.n.clone().multiplyScalar(t))));
+    const dir = t >= 0 ? 1 : -1;
+    const startF = dir > 0 ? S.back : S.front; // start from the side behind the motion
+    const startC = S.n.dot(center(k, startF));
+    const len = S.base + t - startC;
+    return k.extrude(startF, ...Object.values(toO(S.n.clone().multiplyScalar(len))));
+  }
+  function showPreview() {
+    want = false;
+    const k = K();
+    if (!S || !k || Math.abs(S.t) < STEP / 2) {
+      if (preview) scene.remove(preview), (preview = null);
+      return;
+    }
+    try {
+      const pm = meshFromSolid(k, prism(k, S.t), 0xffffff);
+      const kd = kind(S.t);
+      pm.material = new THREE.MeshBasicMaterial({ color: kd === "subtract" ? 0xff5a5a : kd === "union" ? 0x3ddc84 : 0x6fb3ff, transparent: true, opacity: 0.45, depthWrite: false });
+      pm.renderOrder = 6;
+      if (preview) scene.remove(preview);
+      preview = pm;
+      scene.add(pm);
+    } catch (e) {}
+  }
+
+  function open(hit) {
+    const k = K();
+    if (!k) return toast("The shape engine is still loading. Try again in a moment.");
+    const m = hit.object;
+    const n = hit.face.normal.clone().transformDirection(m.matrixWorld).normalize();
+    let s;
+    try {
+      s = solidOf(k, m);
+    } catch (e) {
+      return toast("Couldn't read that shape as a solid: " + (e.message || e));
+    }
+    const f = faceAt(k, s, hit.point, n);
+    if (!f) return toast("Extrude works on flat faces and sketch shapes. That face is curved.");
+    const st = { m, s, n, face: f, sheet: isSheet(m), t: 0 };
+    st.o = center(k, f);
+    if (st.sheet) {
+      // both sides of the thin sketch sheet, and the plane it really sits on
+      st.front = f;
+      const back = faceAt(k, s, hit.point.clone().addScaledVector(n, -0.5), n.clone().negate());
+      let bf = null,
+        bd = 1e9;
+      k.getSubShapes(s, "face").forEach((q) => {
+        if (k.surfaceType(q) !== "plane" || k.isSame(q, f)) return;
+        const c = center(k, q),
+          dd = Math.abs(c.clone().sub(st.o).dot(n));
+        if (dd < 0.1 && dd > 1e-6 && c.clone().sub(st.o).dot(n) < 0 && dd < bd) {
+          bd = dd;
+          bf = q;
+        }
+      });
+      st.back = back || bf || f;
+      const cf = n.dot(st.o),
+        cb = n.dot(center(k, st.back));
+      // a host body this sketch sits on
+      const sb = new THREE.Box3().setFromObject(m).expandByScalar(0.05);
+      st.host = shapes.find((o) => o !== m && o.visible !== false && !o.userData.screw && !isSheet(o) && new THREE.Box3().setFromObject(o).intersectsBox(sb));
+      st.base = cb;
+      if (st.host) {
+        const hb = new THREE.Box3().setFromObject(st.host);
+        const ax = ["x", "y", "z"].find((a) => Math.abs(n[a]) > 0.99);
+        if (ax) {
+          const faces = [hb.min[ax], hb.max[ax]].map((v) => v * Math.sign(n[ax]));
+          st.base = [cf, cb].sort((a, b) => Math.min(...faces.map((q) => Math.abs(q - a))) - Math.min(...faces.map((q) => Math.abs(q - b))))[0];
+        }
+        try {
+          st.hs = solidOf(k, st.host);
+        } catch (e) {
+          st.host = null;
+        }
+      } else if (Math.abs(n.y) > 0.99 && Math.abs(Math.min(cf, cb)) < 0.03) st.base = 0; // on the plate
+      st.o = st.o.clone().addScaledVector(n, st.base - cf);
+      st.intoHost = (t) => {
+        if (!st.hs) return false;
+        const q = st.o.clone().addScaledVector(n, Math.sign(t || 1) * 0.05);
+        try {
+          return k.containsPoint(st.hs, toO(q), 1e-4);
+        } catch (e) {
+          return false;
+        }
+      };
+    }
+    S = st;
+    arrow.quaternion.setFromUnitVectors(new V3(0, 1, 0), n);
+    const sc = Math.max(0.6, camera.position.distanceTo(st.o) / 14);
+    arrow.scale.setScalar(sc);
+    arrow.visible = true;
+    box.style.display = "flex";
+    setT(0);
+    hint.textContent = "Drag the blue arrow or type a distance. Enter or tap empty space to finish, Esc to cancel.";
+    setTimeout(() => inp.focus(), 0);
+  }
+
+  function commit() {
+    const k = K();
+    if (!S || !k) return close();
+    const st = S,
+      t = st.t;
+    if (Math.abs(t) < STEP / 2) return close();
+    let made = [],
+      gone = [];
+    try {
+      const p = prism(k, t),
+        kd = kind(t);
+      const col = (o) => (o.material && o.material.color ? o.material.color.getHex() : 0xb4b9c2);
+      if (!st.sheet) {
+        const r = clean(k, kd === "union" ? k.fuse(st.s, p) : k.cut(st.s, p));
+        if (!(k.getVolume(r) > 1e-6)) throw new Error("nothing would be left");
+        made = [meshFromSolid(k, r, col(st.m))];
+        gone = [st.m];
+      } else if (kd === "new") {
+        made = [meshFromSolid(k, p, 0xb4b9c2)];
+        gone = [st.m];
+      } else {
+        const r = clean(k, kd === "union" ? k.fuse(st.hs, p) : k.cut(st.hs, p));
+        made = [meshFromSolid(k, r, col(st.host))];
+        gone = [st.m, st.host];
+      }
+    } catch (e) {
+      toast("Extrude didn't work: " + (e.message || e));
+      return close();
+    }
+    const keep = gone[gone.length - 1];
+    if (made[0] && keep && !(st.sheet && kind(t) === "new")) made[0].userData.name = keep.userData.name;
+    close();
+    perform({
+      redo() {
+        gone.forEach(removeFromScene);
+        made.forEach(addToScene);
+      },
+      undo() {
+        made.forEach(removeFromScene);
+        gone.forEach(addToScene);
+      }
+    });
+    toast("Extruded " + fmt(Math.abs(t)) + ".", true);
+  }
+
+  // ---------- input ----------
+  const shown = () => shapes.filter((s) => s.visible !== false && !s.userData.screw);
+  let drag = null;
+  function along(e) {
+    setRay(e);
+    const r = raycaster.ray,
+      w = S.o.clone().sub(r.origin);
+    const b = S.n.dot(r.direction),
+      den = 1 - b * b;
+    if (den < 1e-6) return null;
+    return (b * r.direction.dot(w) - S.n.dot(w)) / den;
+  }
+  addEventListener(
+    "pointerdown",
+    (e) => {
+      if (tool !== "extrude" || e.target !== el || e.button !== 0) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      setRay(e);
+      if (S && raycaster.intersectObject(arrow, true)[0]) {
+        const a = along(e);
+        if (a !== null) drag = { id: e.pointerId, a0: a, t0: S.t };
+        return;
+      }
+      const hits = raycaster.intersectObjects(shown(), false).filter((h) => h.face);
+      // a sketch lying on a face wins over the face under it
+      const hit = hits.length ? hits.find((h) => h.distance - hits[0].distance < 0.05 && isSheet(h.object)) || hits[0] : null;
+      if (S && hit && hit.object === S.m) {
+        const a = along(e);
+        if (a !== null) drag = { id: e.pointerId, a0: a, t0: S.t };
+        return;
+      }
+      if (S) {
+        if (!hit) return commit();
+        commit();
+      }
+      if (hit) open(hit);
+    },
+    true
+  );
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (!drag || e.pointerId !== drag.id || !S) return;
+      const a = along(e);
+      if (a !== null) setT(drag.t0 + a - drag.a0);
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+  addEventListener(
+    "pointerup",
+    (e) => {
+      if (drag && e.pointerId === drag.id) {
+        drag = null;
+        e.stopImmediatePropagation();
+        inp.focus();
+        inp.select();
+      }
+    },
+    true
+  );
+  inp.addEventListener("input", () => {
+    const v = parseFloat(inp.value);
+    if (S && !isNaN(v)) setT(toScene(v), true);
+  });
+  inp.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") commit();
+    else if (e.key === "Escape") close();
+  });
+  addEventListener("keydown", (e) => {
+    if (!S) return;
+    if (e.key === "Escape") close();
+    else if (e.key === "Enter") commit();
+  });
+
+  (function frame() {
+    requestAnimationFrame(frame);
+    if (S && tool !== "extrude") close();
+    if (want) showPreview();
+    if (S) {
+      const v = arrow.position.clone().addScaledVector(S.n, 1.9 * arrow.scale.x).project(camera);
+      box.style.left = ((v.x + 1) / 2) * innerWidth + "px";
+      box.style.top = ((1 - v.y) / 2) * innerHeight + "px";
+    }
+  })();
+  window.cadExtrude = { open, commit, close, state: () => S };
+})();

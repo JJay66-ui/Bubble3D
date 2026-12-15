@@ -11,7 +11,7 @@
   // ---------- Banner so messages can't be missed ----------
   const toast = document.createElement("div");
   toast.style.cssText =
-    "position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:80vw;padding:8px 14px;border-radius:14px;color:#fff;font:13px -apple-system,sans-serif;z-index:30;display:none";
+    "position:fixed;left:50%;top:70px;transform:translateX(-50%);max-width:80vw;padding:8px 14px;border-radius:14px;color:#fff;font:13px -apple-system,sans-serif;z-index:30;display:none;pointer-events:none";
   document.body.appendChild(toast);
   let tt;
   window.cadToast = (t, ok) => {

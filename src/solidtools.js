@@ -1123,7 +1123,7 @@
   // ------------------------------------------------------------ housekeeping
   let lastTool = null;
   setInterval(() => {
-    if (tool === "extrude") {
+    if (tool === "extrude" && !window.cadExtrude) {
       chooseTool("select");
       hint.textContent = "Extrude: tap a flat face or sketch shape, then drag the arrow (or type a distance) to push or pull it.";
       return;

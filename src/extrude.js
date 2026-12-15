@@ -133,7 +133,39 @@
   const unitL = document.createElement("span");
   const badge = document.createElement("span");
   badge.style.cssText = "padding:3px 8px;border-radius:8px;font-weight:600";
-  box.append(inp, unitL, badge);
+  // Shapr3D options: Sides (One-Sided / Symmetric) and Draft angle
+  const symB = document.createElement("button");
+  symB.style.cssText = "padding:4px 8px;border:none;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font-size:12px";
+  const draftI = document.createElement("input");
+  draftI.inputMode = "decimal";
+  draftI.placeholder = "0";
+  draftI.title = "Draft angle (degrees)";
+  draftI.style.cssText = "width:38px;padding:4px 5px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#14171d;color:#fff;font-size:12px;text-align:center";
+  const draftL = document.createElement("span");
+  draftL.textContent = "° draft";
+  box.append(inp, unitL, badge, symB, draftI, draftL);
+  ["pointerdown", "click", "keyup"].forEach((ev) => draftI.addEventListener(ev, (e) => e.stopPropagation()));
+  symB.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const symText = () => (symB.textContent = S && S.sym ? "Both sides" : "One side");
+  symB.onclick = (e) => {
+    e.stopPropagation();
+    if (!S) return;
+    S.sym = !S.sym;
+    symText();
+    want = true;
+    inp.focus();
+  };
+  draftI.addEventListener("input", () => {
+    if (!S) return;
+    const v = parseFloat(draftI.value);
+    S.draft = isNaN(v) ? 0 : Math.max(-60, Math.min(60, v));
+    want = true;
+  });
+  draftI.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") commit();
+    else if (e.key === "Escape") close();
+  });
   document.body.appendChild(box);
   ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
 
@@ -152,6 +184,7 @@
   }
   function kind(t) {
     if (!S) return "new";
+    if (S.sym) return S.sheet && !S.host ? "new" : "union";
     if (!S.sheet) return t >= 0 ? "union" : "subtract";
     return S.host ? (S.intoHost(t) ? "subtract" : "union") : "new";
   }
@@ -168,12 +201,33 @@
   }
   // The solid that this extrude adds or removes, in OCCT space
   function prism(k, t) {
-    if (!S.sheet) return k.extrude(S.face, ...Object.values(toO(S.n.clone().multiplyScalar(t))));
-    const dir = t >= 0 ? 1 : -1;
-    const startF = dir > 0 ? S.back : S.front; // start from the side behind the motion
-    const startC = S.n.dot(center(k, startF));
-    const len = S.base + t - startC;
-    return k.extrude(startF, ...Object.values(toO(S.n.clone().multiplyScalar(len))));
+    let F, startC, plane;
+    if (!S.sheet) {
+      F = S.face;
+      startC = plane = S.n.dot(S.o);
+    } else {
+      F = t >= 0 ? S.back : S.front; // start from the side behind the motion
+      startC = S.n.dot(center(k, F));
+      plane = S.base;
+    }
+    let lo = startC,
+      len = plane + t - startC;
+    if (S.sym) {
+      // both sides: from plane - |t| to plane + |t|
+      lo = plane - Math.abs(t);
+      len = 2 * Math.abs(t);
+      F = k.translate(F, ...Object.values(toO(S.n.clone().multiplyScalar(lo - startC))));
+    }
+    const v = Object.values(toO(S.n.clone().multiplyScalar(len)));
+    if (S.draft) {
+      try {
+        // rebuild the face from its outline so its facing doesn't flip the taper
+        const F2 = k.makeFace(k.getSubShapes(F, "wire")[0]);
+        const d = k.draftPrism(F2, ...v, S.draft);
+        if (Math.abs(k.getVolume(d)) > 1e-6) return d;
+      } catch (e) {}
+    }
+    return k.extrude(F, ...v);
   }
   function showPreview() {
     want = false;
@@ -211,11 +265,13 @@
     if (st.sheet) {
       // both sides of the thin sketch sheet, and the plane it really sits on
       st.front = f;
-      const back = faceAt(k, s, hit.point.clone().addScaledVector(n, -0.5), n.clone().negate());
+      const back = null;
       let bf = null,
         bd = 1e9;
       k.getSubShapes(s, "face").forEach((q) => {
         if (k.surfaceType(q) !== "plane" || k.isSame(q, f)) return;
+        const qm = k.meshShape(q, { linearDeflection: 0.05 });
+        if (!qm.vertexCount || new V3(qm.normals[0], qm.normals[2], -qm.normals[1]).dot(n) > -0.99) return; // must face the other way
         const c = center(k, q),
           dd = Math.abs(c.clone().sub(st.o).dot(n));
         if (dd < 0.1 && dd > 1e-6 && c.clone().sub(st.o).dot(n) < 0 && dd < bd) {
@@ -254,7 +310,11 @@
         }
       };
     }
+    st.sym = false;
+    st.draft = 0;
+    draftI.value = "";
     S = st;
+    symText();
     arrow.quaternion.setFromUnitVectors(new V3(0, 1, 0), n);
     const sc = Math.max(0.6, camera.position.distanceTo(st.o) / 14);
     arrow.scale.setScalar(sc);

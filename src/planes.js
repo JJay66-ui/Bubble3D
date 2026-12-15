@@ -72,6 +72,12 @@
         }
       return { slanted: true };
     }
+    // the floor in front of a plane wins: only pick a plane that is nearer than the floor
+    const fl = raycaster.ray.intersectPlane(new THREE.Plane(new V3(0, 1, 0), 0), new V3());
+    let floorD = fl ? fl.distanceTo(raycaster.ray.origin) : Infinity;
+    // looking down on the plate: the floor is the sketch plane (like Shapr3D's Top plane)
+    const lowView = Math.abs(raycaster.ray.direction.y) < 0.35;
+    if (!lowView && fl && Math.abs(fl.x) < 20 && Math.abs(fl.z) < 20) floorD = 0;
     let best = null;
     origin.forEach((g) => {
       if (!g.visible) return;
@@ -79,7 +85,7 @@
       const t = raycaster.ray.intersectPlane(new THREE.Plane(AXV[a].clone(), 0), new V3());
       if (!t || t.y < 0 || t.y > S || Math.abs(a === "x" ? t.z : t.x) > S / 2) return;
       const dd = t.distanceTo(raycaster.ray.origin);
-      if (!best || dd < best.dd) {
+      if (dd < floorD - 0.05 && (!best || dd < best.dd)) {
         const sign = camera.position[a] >= 0 ? 1 : -1;
         best = { dd, axis: a, sign, d: 0, at: t, size: 6, label: (a === "z" ? "Front" : "Side") + " plane" };
       }

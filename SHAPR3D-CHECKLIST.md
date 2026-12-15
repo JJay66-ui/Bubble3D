@@ -13,7 +13,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 
 ## Sketching
 - [x] Sketch on any flat face (blue highlight under cursor)
-- [x] Front and side planes shown while drawing
+- [x] Front and side planes shown while drawing (floor wins when looking down; planes win from low views)
 - [ ] Sketch on tilted faces
 - [x] Snap to endpoints, midpoints, centers, corners, origin
 - [x] Dashed line-up guides
@@ -27,10 +27,10 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Live colored preview + result badge
 - [x] Enter / tap empty space finishes, Esc cancels
 - [x] Coplanar faces merge after (clean single faces)
-- [ ] Symmetric (both directions)
+- [x] Symmetric ("Both sides" button)
 - [ ] Extent: To Object, Through All
 - [ ] Start: Offset, From Plane
-- [ ] Draft angle
+- [x] Draft angle (degrees box)
 - [ ] Pick several profiles at once
 - [ ] Change result by hand (badge menu: New / Union / Subtract / Intersect)
 

@@ -141,8 +141,6 @@
           chip.style.display = "flex";
         }
         glow.visible = false;
-      } else if (c && c.slanted && !cur) {
-        hint.textContent = "That face is tilted. For now you can sketch on flat faces that point up, down, front, back or sideways.";
       }
       // nothing under the cursor while on a face: keep drawing on that face's plane
     },

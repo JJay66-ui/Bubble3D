@@ -46,11 +46,14 @@
       const w = k.wireframe(s, 0.004);
       const pts = [];
       const gr = w.edgeGroups;
+      let total = 0;
+      for (let i = 0; i < gr.length; i += 3) total += gr[i + 1];
+      const inFloats = total === w.points.length && total * 3 !== w.points.length; // groups counted in floats, not points
       for (let i = 0; i < gr.length; i += 3) {
         let st = gr[i],
           ct = gr[i + 1];
-        if (st * 3 + ct * 3 > w.points.length) {
-          st /= 3; // groups counted in floats
+        if (inFloats) {
+          st /= 3;
           ct /= 3;
         }
         for (let q = 0; q < ct - 1; q++) {
@@ -86,6 +89,7 @@
   }
 
   const isSheet = (m) => {
+    if (m.userData.sheet) return true;
     if (m.userData.height === 0 && !m.userData.exact && !m.userData.imported) return true;
     const s = new THREE.Box3().setFromObject(m).getSize(new V3());
     return Math.min(s.x, s.y, s.z) < 0.06;

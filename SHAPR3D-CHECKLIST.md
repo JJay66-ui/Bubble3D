@@ -14,7 +14,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 ## Sketching
 - [x] Sketch on any flat face (blue highlight under cursor)
 - [x] Front and side planes shown while drawing (floor wins when looking down; planes win from low views)
-- [ ] Sketch on tilted faces
+- [x] Sketch on tilted faces (Square and Circle), then Extrude them
 - [x] Snap to endpoints, midpoints, centers, corners, origin
 - [x] Dashed line-up guides
 - [x] Type a size right after drawing; Tab = next side, Enter = done

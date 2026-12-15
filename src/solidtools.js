@@ -266,7 +266,53 @@
   pvOk.style.background = "#2f8cff";
   pvOk.textContent = "Done";
   pvNo.textContent = "Cancel";
-  pv.append(pvLab, pvIn, pvUnit, pvBoth, pvOk, pvNo);
+  // angle slider (drag to spin) and the result badge (New body / Union / Subtract), like Shapr3D
+  const pvSlide = document.createElement("input");
+  pvSlide.type = "range";
+  pvSlide.min = 1;
+  pvSlide.max = 360;
+  pvSlide.style.cssText = "width:140px";
+  const pvMode = document.createElement("button");
+  pvMode.style.cssText = "padding:5px 10px;border:none;border-radius:9px;color:#fff;font-size:13px;font-weight:600";
+  const MODES = { new: ["New body", "#2f8cff"], union: ["Union", "#1f9d55"], subtract: ["Subtract", "#c0392b"] };
+  function modeText() {
+    if (!pend) return;
+    pvMode.textContent = MODES[pend.mode][0];
+    pvMode.style.background = MODES[pend.mode][1];
+    pvMode.style.display = pend.hosts && pend.hosts.length ? "" : "none";
+  }
+  pvMode.onclick = () => {
+    if (!pend) return;
+    const order = ["union", "subtract", "new"];
+    pend.mode = order[(order.indexOf(pend.mode) + 1) % 3];
+    modeText();
+  };
+  pvSlide.addEventListener("input", () => {
+    if (!pend) return;
+    pend.val = +pvSlide.value;
+    pvIn.value = pvSlide.value;
+    clearTimeout(pvT);
+    pvT = setTimeout(pvShow, 60);
+  });
+  pv.append(pvLab, pvIn, pvUnit, pvSlide, pvBoth, pvMode, pvOk, pvNo);
+  [pvSlide, pvMode].forEach((x) => ["pointerdown", "click", "keyup"].forEach((ev) => x.addEventListener(ev, (e) => e.stopPropagation())));
+  // bodies the new solid touches or overlaps
+  function hostsOf(m, old) {
+    const k = KR(),
+      kit = KIT();
+    const bb = new THREE.Box3().setFromObject(m).expandByScalar(0.01);
+    const out = [];
+    bodies().forEach((b) => {
+      if (old.includes(b) || b === m || flatAxis(b) || !new THREE.Box3().setFromObject(b).intersectsBox(bb)) return;
+      try {
+        const hs = solidOnly(k, kit.absSolid(k, b));
+        const s = m.userData.occtG.s;
+        const touch = Math.abs(k.getVolume(k.common(hs, s))) > 1e-6 || k.distanceBetween(hs, s) < 1e-3;
+        if (touch) out.push({ b, hs });
+      } catch (e) {}
+    });
+    return out;
+  }
   document.body.appendChild(pv);
   [pvIn, pvBoth, pvOk, pvNo].forEach((x) => ["pointerdown", "click", "keyup"].forEach((ev) => x.addEventListener(ev, (e) => e.stopPropagation())));
   function pvShow() {
@@ -281,6 +327,11 @@
       scene.add(m);
       pend.mesh = m;
       pvLab.style.color = "";
+      if (!pend.hosts) {
+        pend.hosts = hostsOf(m, pend.old);
+        pend.mode = pend.hosts.length ? "union" : "new";
+      }
+      modeText();
     } catch (e) {
       pvLab.style.color = "#ff8a80";
       hint.textContent = "Can't make that: " + (e.message || e);
@@ -295,6 +346,8 @@
     pvIn.value = o.val !== undefined ? o.val : "";
     pvUnit.textContent = o.unit || "";
     pvBoth.style.display = o.canBoth ? "" : "none";
+    pvSlide.style.display = o.unit === "°" ? "" : "none";
+    if (o.val !== undefined) pvSlide.value = o.val;
     pvBoth.textContent = "One side";
     pv.style.display = "flex";
     pvShow();
@@ -315,6 +368,25 @@
     delete p.mesh.raycast;
     pend = null;
     pv.style.display = "none";
+    if (p.mode !== "new" && p.hosts && p.hosts.length) {
+      try {
+        const k = KR();
+        let tool = p.mesh.userData.occtG.s;
+        if (p.mode === "union") {
+          let r = tool;
+          p.hosts.forEach((h) => (r = k.fuse(h.hs, r)));
+          swap(p.old.concat(p.hosts.map((h) => h.b)), [meshFrom(k, solidOnly(k, r), true)]);
+        } else {
+          const outs = p.hosts.map((h) => meshFrom(k, solidOnly(k, k.cut(h.hs, tool)), true));
+          swap(p.old.concat(p.hosts.map((h) => h.b)), outs);
+        }
+        ok((p.mode === "union" ? "Joined into " : "Cut from ") + p.hosts.length + " bod" + (p.hosts.length > 1 ? "ies." : "y."));
+        if (p.after) p.after();
+        return;
+      } catch (e) {
+        toast("Couldn't " + p.mode + ": " + (e.message || e) + ". Kept it as a new body.");
+      }
+    }
     swap(p.old, [p.mesh]);
     ok(p.msg ? p.msg(p.val) : "Done.");
     if (p.after) p.after();
@@ -324,6 +396,7 @@
     const v = parseFloat(pvIn.value);
     if (!pend || isNaN(v)) return;
     pend.val = v;
+    pvSlide.value = v;
     clearTimeout(pvT);
     pvT = setTimeout(pvShow, 120);
   });

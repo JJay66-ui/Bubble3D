@@ -51,8 +51,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Revolve: pick profile, pick axis, live see-through preview, type angle, Both sides, Enter/Done
 - [x] Loft: tap sections in order, preview updates live, Enter/Done
 - [x] Sweep: pick profile then path, preview, Enter/Done
-- [ ] Revolve / Loft / Sweep: auto Union/Subtract with bodies they touch (Shapr3D does this)
-- [ ] Revolve angle drag handle (typing works now)
+- [x] Revolve / Loft / Sweep: auto Union with bodies they touch; badge to switch New body / Union / Subtract
+- [x] Revolve angle slider (drag) + typing
 
 ## Next up
 3. Shell, Mirror, Pattern

@@ -1,0 +1,55 @@
+# Shapr3D match checklist (sharper-3d branch)
+
+Goal: each tool works like Shapr3D's (90–100%). Source so far: Shapr3D's official manual
+(support.shapr3d.com). To do: check each one against the real app on the PC.
+
+Legend: [x] done · [~] partly · [ ] not yet
+
+## Feel
+- [x] Camera glides (orbit, pan, zoom, view-cube jumps ease in)
+- [x] Flick to keep spinning
+- [x] Less stutter on big models (shape boxes remembered)
+- [ ] Hover highlight of faces/edges in Select
+
+## Sketching
+- [x] Sketch on any flat face (blue highlight under cursor)
+- [x] Front and side planes shown while drawing
+- [ ] Sketch on tilted faces
+- [x] Snap to endpoints, midpoints, centers, corners, origin
+- [x] Dashed line-up guides
+- [x] Type a size right after drawing; Tab = next side, Enter = done
+- [ ] Constraints: parallel, perpendicular, equal, tangent, coincident
+
+## Extrude (Tools > Extrude)
+- [x] Works on sketch profiles and flat faces
+- [x] Arrow follows the cursor; type a distance
+- [x] Auto result: Union out, Subtract in, New body on its own
+- [x] Live colored preview + result badge
+- [x] Enter / tap empty space finishes, Esc cancels
+- [x] Coplanar faces merge after (clean single faces)
+- [ ] Symmetric (both directions)
+- [ ] Extent: To Object, Through All
+- [ ] Start: Offset, From Plane
+- [ ] Draft angle
+- [ ] Pick several profiles at once
+- [ ] Change result by hand (badge menu: New / Union / Subtract / Intersect)
+
+## Fillet and Chamfer (Tools > Fillet / Chamfer)
+- [x] Hover lights the edge; tap edges to pick, tap again to drop
+- [x] Arrow on the edge: drag or type the size
+- [x] Live preview, "too big" warning
+- [x] Follows smooth (tangent) edge chains like Shapr3D
+- [x] Works on any edge of any solid (real engine)
+- [ ] Chamfer: two-distance type
+- [ ] Variable radius fillet
+
+## Geometry
+- [x] Extrude / fillet / chamfer results are exact solids (OpenCascade)
+- [~] Older tools still make triangle meshes: revolve, sweep, loft, shell, mirror, pattern, booleans
+
+## Next up
+1. Union / Subtract / Intersect on exact solids
+2. Revolve, Sweep, Loft
+3. Shell, Mirror, Pattern
+4. Constraints in sketches
+5. Cloud save (later)

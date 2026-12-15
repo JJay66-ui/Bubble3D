@@ -95,6 +95,8 @@
       bar.append(cb);
     } else if (t === "constrain") {
       const names = [
+        ["horizontal", "Horizontal"],
+        ["vertical", "Vertical"],
         ["parallel", "Parallel"],
         ["perpendicular", "Perpendicular"],
         ["tangent", "Tangent"],
@@ -119,8 +121,10 @@
       sel(opt.con);
     } else bar.style.display = "none";
   }
-  const CNEED = { parallel: 2, perpendicular: 2, tangent: 2, concentric: 2, equal: 2, symmetry: 3 };
+  const CNEED = { horizontal: 1, vertical: 1, parallel: 2, perpendicular: 2, tangent: 2, concentric: 2, equal: 2, symmetry: 3 };
   const CWHAT = {
+    horizontal: ["line to level", "", "", ""],
+    vertical: ["line to stand upright", "", "", ""],
     parallel: ["line", "line to turn parallel", "", ""],
     perpendicular: ["line", "line to turn square to it", "", ""],
     tangent: ["circle or arc", "line (or circle) to make touch it", "", ""],
@@ -1169,8 +1173,8 @@
   // work out the edits that make a rule true, driven entity = the second one picked
   function solve(con) {
     const e1 = resolveKey(con.k1),
-      e2 = resolveKey(con.k2);
-    if (!e1 || !e2) return null;
+      e2 = con.k2 ? resolveKey(con.k2) : null;
+    if (!e1 || (con.k2 && !e2)) return null;
     const e3 = con.k3 ? resolveKey(con.k3) : null;
     if (con.k3 && !e3) return null;
     const edits = [],
@@ -1183,6 +1187,13 @@
       if (dist2(en.c, c) > EPS || Math.abs(en.r - r) > EPS) edits.push(editRound(en, c, r));
     };
     const t = con.type;
+    if (t === "horizontal" || t === "vertical") {
+      // level or upright in the sketch plane, turning about the line's middle
+      const L = lineDir(e1),
+        d = t === "horizontal" ? [Math.sign(L.d[0]) || 1, 0] : [0, Math.sign(L.d[1]) || 1];
+      lineTo(e1, [L.m[0] - (d[0] * L.L) / 2, L.m[1] - (d[1] * L.L) / 2], [L.m[0] + (d[0] * L.L) / 2, L.m[1] + (d[1] * L.L) / 2]);
+      return { edits, ents: [e1] };
+    }
     if (t === "parallel" || t === "perpendicular") {
       const L1 = lineDir(e1),
         L2 = lineDir(e2);
@@ -1242,9 +1253,10 @@
       o.userData.nCons = Math.max(0, (o.userData.nCons || 0) + (on ? 1 : -1));
       o.material.color.setHex(o.userData.nCons > 0 ? GREEN : YELLOW);
     });
-  const RULE = { parallel: "Parallel", perpendicular: "Perpendicular", tangent: "Tangent", concentric: "Concentric", equal: "Equal", symmetry: "Symmetry" };
+  const RULE = { horizontal: "Horizontal", vertical: "Vertical", parallel: "Parallel", perpendicular: "Perpendicular", tangent: "Tangent", concentric: "Concentric", equal: "Equal", symmetry: "Symmetry" };
   function validPair(type, en, i) {
     if (en.t === "curve" || en.t === "solid" || en.t === "sheet") return "Pick a line, circle or arc.";
+    if (type === "horizontal" || type === "vertical") return en.t === "line" ? null : "Horizontal and Vertical need a straight line.";
     if (type === "parallel" || type === "perpendicular") return en.t === "line" ? null : "Parallel and Perpendicular need straight lines.";
     if (type === "concentric") return en.t === "round" ? null : "Concentric needs circles or arcs.";
     if (type === "tangent") return null;
@@ -1272,7 +1284,7 @@
       hint.textContent = "Picked. Now tap the next one.";
       return;
     }
-    const con = { type: opt.con, k1: cpick[0].key, k2: cpick[1].key, k3: cpick[2] ? cpick[2].key : null };
+    const con = { type: opt.con, k1: cpick[0].key, k2: cpick[1] ? cpick[1].key : null, k3: cpick[2] ? cpick[2].key : null };
     const picked = cpick;
     cpick = [];
     setStatus();

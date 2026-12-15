@@ -18,7 +18,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Snap to endpoints, midpoints, centers, corners, origin
 - [x] Dashed line-up guides
 - [x] Type a size right after drawing; Tab = next side, Enter = done
-- [ ] Constraints: parallel, perpendicular, equal, tangent, coincident
+- [x] Constraints: horizontal, vertical, parallel, perpendicular, tangent, concentric, equal, symmetry (blue = locked, stay true when moved)
+- [ ] Constraints: coincident, midpoint, auto-constraints while drawing
 
 ## Extrude (Tools > Extrude)
 - [x] Works on sketch profiles and flat faces

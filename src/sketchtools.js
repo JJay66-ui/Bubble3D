@@ -113,10 +113,12 @@
         Object.keys(bs).forEach((x) => (bs[x].style.background = x === k ? "#2f8cff" : "rgba(255,255,255,.16)"));
         setStatus();
       };
+      const KEYS = { parallel: "A", perpendicular: "P", tangent: "T", coincident: "N", midpoint: "M", concentric: "C", horizontal: "V", equal: "E", symmetry: "S" };
       names.forEach(([k, l]) => {
-        bs[k] = btn(l, () => sel(k));
+        bs[k] = btn(KEYS[k] ? l + " ⇧" + KEYS[k] : l, () => sel(k));
         bar.appendChild(bs[k]);
       });
+      window.cadPickConstraint = sel;
       status = lab("");
       status.style.cssText = "flex-basis:100%;text-align:center;opacity:.85";
       bar.appendChild(status);
@@ -148,6 +150,18 @@
   let pts = []; // points tapped so far (arc / spline)
   let cur = null; // last cursor point
   let cpick = []; // constraint picks
+  // Shapr3D shortcuts: Shift+letter picks a sketch rule from any sketch tool
+  const SKETCHY = new Set(["line", "arc", "rect", "circle", "polygon", "ellipse", "spline", "constrain", "trim", "offset", "select"]);
+  const SHIFT_RULE = { A: "parallel", P: "perpendicular", T: "tangent", N: "coincident", M: "midpoint", C: "concentric", V: "horizontal", E: "equal", S: "symmetry" };
+  addEventListener("keydown", (e) => {
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
+    const r = SHIFT_RULE[e.key.toUpperCase()];
+    if (!r || !SKETCHY.has(tool)) return;
+    e.preventDefault();
+    if (tool !== "constrain") chooseTool("constrain");
+    setTimeout(() => window.cadPickConstraint && window.cadPickConstraint(r), 0);
+  });
   let drag = null; // polygon / ellipse drag {id,a}
   let prev = null;
   let dn = null;

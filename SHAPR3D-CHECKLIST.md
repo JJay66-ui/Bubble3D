@@ -81,7 +81,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - Extrude card: Profile (Edit...), Sides (One-Sided / Symmetric), Extent (Distance / To Object / Through All),
   Distance stepper, Draft Angle stepper, Start (From Profile / Offset), Result (New Body / Union / Subtract / Intersect)
 - [x] Bubble3D Extrude now uses the same card layout and solid preview
-- [ ] Sketch constraint panel on the right with Shift shortcuts
+- [x] Sketch rule shortcuts: Shift+A/P/T/N/M/C/V/E/S, shown on the buttons
+- [ ] Sketch rule panel docked on the right like Shapr3D
 - [ ] Rectangle click-click option
 - [ ] Number keypad with units and math
 - [ ] Split Body, Offset Face, Fill, Replace Face, Wrap & Emboss, Thread, Slot, Polygon, Text

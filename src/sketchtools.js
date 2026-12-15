@@ -97,6 +97,8 @@
       const names = [
         ["horizontal", "Horizontal"],
         ["vertical", "Vertical"],
+        ["coincident", "Coincident"],
+        ["midpoint", "Midpoint"],
         ["parallel", "Parallel"],
         ["perpendicular", "Perpendicular"],
         ["tangent", "Tangent"],
@@ -121,8 +123,10 @@
       sel(opt.con);
     } else bar.style.display = "none";
   }
-  const CNEED = { horizontal: 1, vertical: 1, parallel: 2, perpendicular: 2, tangent: 2, concentric: 2, equal: 2, symmetry: 3 };
+  const CNEED = { coincident: 2, midpoint: 2, horizontal: 1, vertical: 1, parallel: 2, perpendicular: 2, tangent: 2, concentric: 2, equal: 2, symmetry: 3 };
   const CWHAT = {
+    coincident: ["line to join to", "line whose nearest end snaps onto it", "", ""],
+    midpoint: ["line whose middle to use", "line whose nearest end goes to that middle", "", ""],
     horizontal: ["line to level", "", "", ""],
     vertical: ["line to stand upright", "", "", ""],
     parallel: ["line", "line to turn parallel", "", ""],
@@ -1194,6 +1198,23 @@
       lineTo(e1, [L.m[0] - (d[0] * L.L) / 2, L.m[1] - (d[1] * L.L) / 2], [L.m[0] + (d[0] * L.L) / 2, L.m[1] + (d[1] * L.L) / 2]);
       return { edits, ents: [e1] };
     }
+    if (t === "coincident" || t === "midpoint") {
+      // move the nearest end of the second line onto an end (or the middle) of the first
+      const L1 = lineDir(e1),
+        L2 = lineDir(e2);
+      const targets = t === "midpoint" ? [L1.m] : [L1.a, L1.b];
+      let best = null;
+      [0, 1].forEach((w) => {
+        const p = w ? L2.b : L2.a;
+        targets.forEach((q) => {
+          const d = dist2(p, q);
+          if (!best || d < best.d) best = { d, w, q };
+        });
+      });
+      if (best.w) lineTo(e2, L2.a, best.q);
+      else lineTo(e2, best.q, L2.b);
+      return { edits, ents: [e1, e2] };
+    }
     if (t === "parallel" || t === "perpendicular") {
       const L1 = lineDir(e1),
         L2 = lineDir(e2);
@@ -1253,9 +1274,10 @@
       o.userData.nCons = Math.max(0, (o.userData.nCons || 0) + (on ? 1 : -1));
       o.material.color.setHex(o.userData.nCons > 0 ? GREEN : YELLOW);
     });
-  const RULE = { horizontal: "Horizontal", vertical: "Vertical", parallel: "Parallel", perpendicular: "Perpendicular", tangent: "Tangent", concentric: "Concentric", equal: "Equal", symmetry: "Symmetry" };
+  const RULE = { coincident: "Coincident", midpoint: "Midpoint", horizontal: "Horizontal", vertical: "Vertical", parallel: "Parallel", perpendicular: "Perpendicular", tangent: "Tangent", concentric: "Concentric", equal: "Equal", symmetry: "Symmetry" };
   function validPair(type, en, i) {
     if (en.t === "curve" || en.t === "solid" || en.t === "sheet") return "Pick a line, circle or arc.";
+    if (type === "coincident" || type === "midpoint") return en.t === "line" ? null : "Coincident and Midpoint work on straight lines.";
     if (type === "horizontal" || type === "vertical") return en.t === "line" ? null : "Horizontal and Vertical need a straight line.";
     if (type === "parallel" || type === "perpendicular") return en.t === "line" ? null : "Parallel and Perpendicular need straight lines.";
     if (type === "concentric") return en.t === "round" ? null : "Concentric needs circles or arcs.";

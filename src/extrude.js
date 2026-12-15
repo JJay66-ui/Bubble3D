@@ -186,7 +186,27 @@
   const opts = document.createElement("div");
   opts.style.cssText =
     "position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:33;display:none;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(28,31,38,.95);border:1px solid rgba(255,255,255,.18);color:#fff;font:12px -apple-system,sans-serif";
-  opts.append(thruB, toB, symB, draftI, draftL);
+  // Start: Offset - begin the extrude this far from the profile
+  const offI = document.createElement("input");
+  offI.inputMode = "decimal";
+  offI.placeholder = "0";
+  offI.title = "Start offset";
+  offI.style.cssText = draftI.style.cssText;
+  const offL = document.createElement("span");
+  offL.textContent = "start offset";
+  ["pointerdown", "click", "keyup"].forEach((ev) => offI.addEventListener(ev, (e) => e.stopPropagation()));
+  offI.addEventListener("input", () => {
+    if (!S) return;
+    const v = parseFloat(offI.value);
+    S.off = isNaN(v) ? 0 : toScene(v);
+    want = true;
+  });
+  offI.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") commit();
+    else if (e.key === "Escape") close();
+  });
+  opts.append(thruB, toB, symB, draftI, draftL, offI, offL);
   document.body.appendChild(opts);
   ["pointerdown", "click", "keyup"].forEach((ev) => draftI.addEventListener(ev, (e) => e.stopPropagation()));
   symB.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -263,6 +283,7 @@
       len = 2 * Math.abs(t);
       F = k.translate(F, ...Object.values(toO(S.n.clone().multiplyScalar(lo - startC))));
     }
+    if (S.off) F = k.translate(F, ...Object.values(toO(S.n.clone().multiplyScalar(S.off)))); // Start: Offset
     const v = Object.values(toO(S.n.clone().multiplyScalar(len)));
     if (S.draft) {
       try {
@@ -357,6 +378,8 @@
     }
     st.sym = false;
     st.draft = 0;
+    st.off = 0;
+    offI.value = "";
     draftI.value = "";
     S = st;
     symText();

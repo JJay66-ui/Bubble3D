@@ -28,7 +28,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Enter / tap empty space finishes, Esc cancels
 - [x] Coplanar faces merge after (clean single faces)
 - [x] Symmetric ("Both sides" button)
-- [ ] Extent: To Object, Through All
+- [x] Extent: Through All (button)
+- [ ] Extent: To Object
 - [ ] Start: Offset, From Plane
 - [x] Draft angle (degrees box)
 - [ ] Pick several profiles at once
@@ -40,7 +41,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Live preview, "too big" warning
 - [x] Follows smooth (tangent) edge chains like Shapr3D
 - [x] Works on any edge of any solid (real engine)
-- [ ] Chamfer: two-distance type
+- [x] Chamfer: two-distance type (2nd box)
 - [ ] Variable radius fillet
 
 ## Geometry

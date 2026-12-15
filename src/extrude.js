@@ -143,7 +143,24 @@
   draftI.style.cssText = "width:38px;padding:4px 5px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#14171d;color:#fff;font-size:12px;text-align:center";
   const draftL = document.createElement("span");
   draftL.textContent = "° draft";
-  box.append(inp, unitL, badge, symB, draftI, draftL);
+  // Extent: Through All (cuts all the way through), like Shapr3D
+  const thruB = document.createElement("button");
+  thruB.textContent = "Through all";
+  thruB.style.cssText = "padding:4px 8px;border:none;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;font-size:12px";
+  thruB.addEventListener("pointerdown", (e) => e.stopPropagation());
+  thruB.onclick = (e) => {
+    e.stopPropagation();
+    if (!S) return;
+    const body = S.sheet ? S.host : S.m;
+    if (!body) return toast("Through all needs a body to cut through.");
+    const b = new THREE.Box3().setFromObject(body);
+    const c = [b.min, b.max];
+    let span = 0;
+    for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) span = Math.max(span, Math.abs(S.n.dot(new V3(c[x].x, c[y].y, c[z].z)) - S.n.dot(S.o)));
+    setT(-(span + 0.1));
+    inp.focus();
+  };
+  box.append(inp, unitL, badge, thruB, symB, draftI, draftL);
   ["pointerdown", "click", "keyup"].forEach((ev) => draftI.addEventListener(ev, (e) => e.stopPropagation()));
   symB.addEventListener("pointerdown", (e) => e.stopPropagation());
   const symText = () => (symB.textContent = S && S.sym ? "Both sides" : "One side");

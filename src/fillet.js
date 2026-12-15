@@ -100,7 +100,27 @@
   const unitL = document.createElement("span");
   const warn = document.createElement("span");
   warn.style.cssText = "color:#ff8a80";
-  box.append(lab, inp, unitL, warn);
+  // Chamfer type: Equal distance, or Two distances (second box), like Shapr3D
+  const d2 = document.createElement("input");
+  d2.inputMode = "decimal";
+  d2.placeholder = "same";
+  d2.title = "Second distance (leave blank for equal)";
+  d2.style.cssText = "width:54px;padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:#14171d;color:#fff;font-size:13px;text-align:center";
+  const d2L = document.createElement("span");
+  d2L.textContent = "2nd";
+  box.append(lab, inp, unitL, d2L, d2, warn);
+  ["pointerdown", "click", "keyup"].forEach((ev) => d2.addEventListener(ev, (e) => e.stopPropagation()));
+  d2.addEventListener("input", () => {
+    if (!S) return;
+    const v = parseFloat(d2.value);
+    S.r2 = isNaN(v) || v <= 0 ? 0 : toScene(v);
+    want = true;
+  });
+  d2.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") commit();
+    else if (e.key === "Escape") close();
+  });
   document.body.appendChild(box);
   ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
 
@@ -146,7 +166,8 @@
   }
   function build(k) {
     const edges = S.sel.map((x) => x.q.e);
-    const r = S.kind === "fillet" ? k.fillet(S.s, edges, S.r) : k.chamfer(S.s, edges, S.r);
+    const dist = S.r2 ? { distance1: S.r, distance2: S.r2 } : S.r;
+    const r = S.kind === "fillet" ? k.fillet(S.s, edges, S.r) : k.chamfer(S.s, edges, dist);
     if (!r || !(k.getVolume(r) > 1e-7)) throw new Error("no result");
     return r;
   }
@@ -212,6 +233,8 @@
     if (!S) {
       S = { m: b.m, s: b.E.s, sel: [], r: 0, kind: tool };
       lab.textContent = tool === "fillet" ? "Radius" : "Distance";
+      d2.value = "";
+      d2.style.display = d2L.style.display = tool === "chamfer" ? "" : "none";
     }
     const i = S.sel.findIndex((x) => x.q === b.q);
     if (i >= 0) S.sel.splice(i, 1);

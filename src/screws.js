@@ -7,6 +7,10 @@
     socket: "Socket cap",
     flat: "Flat (countersunk)",
     hex: "Hex bolt",
+    flange: "Flange bolt",
+    carriage: "Carriage bolt",
+    nut: "Hex nut",
+    washer: "Washer",
     set: "Set screw (no head)",
     wood: "Wood screw"
   };
@@ -37,48 +41,128 @@
     return g;
   }
   // local frame: head sits on +Y side of the surface (y 0 to headH), the shank goes down to y = -L
+  // Smooth, real-looking parts: a true spiral thread, round heads made by spinning a profile,
+  // crisp hex flats. Lots of sides so nothing looks like triangles.
+  const SEG = 72;
+  const lathe = (pts) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(Math.max(x, 1e-4), y)), SEG);
+  // spiral thread between y = yTop and y = yBot (yTop > yBot), outer radius r
+  function thread(r, pitch, yTop, yBot, tipLen) {
+    const depth = r * 0.16,
+      rows = Math.max(8, Math.ceil(((yTop - yBot) / pitch) * 16)),
+      pos = [],
+      idx = [];
+    for (let j = 0; j <= rows; j++) {
+      const y = yTop - ((yTop - yBot) * j) / rows;
+      const toTip = tipLen > 0 ? Math.min(1, (y - yBot) / tipLen) : 1; // taper at the tip
+      for (let i = 0; i <= SEG; i++) {
+        const a = (i / SEG) * Math.PI * 2;
+        let f = (y / pitch + i / SEG) % 1;
+        if (f < 0) f += 1;
+        const prof = f < 0.5 ? f * 2 : 2 - f * 2; // 0..1..0 = the thread's V shape
+        const rr = (r - depth + depth * prof) * (0.25 + 0.75 * toTip);
+        pos.push(Math.cos(a) * rr, y, Math.sin(a) * rr);
+      }
+    }
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < SEG; i++) {
+        const a = j * (SEG + 1) + i,
+          b = a + SEG + 1;
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    return g;
+  }
+  function hexPrism(across, h, y0) {
+    const g = new THREE.CylinderGeometry(across / Math.sqrt(3), across / Math.sqrt(3), h, 6);
+    g.rotateY(Math.PI / 6);
+    return part(g, 0, y0 + h / 2);
+  }
   function buildGeo(p) {
     const r = p.d / 2,
       L = Math.max(p.L, p.d),
       parts = [];
-    const cyl = (rt, rb, h, seg) => new THREE.CylinderGeometry(rt, rb, h, seg || 28);
-    let headD = p.headD > 0 ? p.headD : p.d * (p.type === "hex" ? 1.8 : p.type === "socket" ? 1.5 : 2);
-    let headH = p.d * (p.type === "pan" || p.type === "wood" ? 0.7 : p.type === "hex" ? 0.65 : p.type === "flat" ? 0.5 : 1);
-    const tip = Math.min(L * 0.25, p.d * 0.9);
-    const shank = L - tip;
+    const isBolt = p.type === "hex" || p.type === "flange" || p.type === "carriage";
+    let headD = p.headD > 0 ? p.headD : p.d * (isBolt ? 1.7 : p.type === "socket" ? 1.5 : 2);
+    let headH = p.d * (p.type === "pan" || p.type === "wood" ? 0.6 : isBolt ? 0.65 : p.type === "flat" ? 0.55 : 1);
     if (p.type === "set") headH = 0;
-    // shank and tip
-    if (p.type === "flat") {
-      parts.push(part(cyl(headD / 2, r, headH, 28), 0, -headH / 2));
-      parts.push(part(cyl(r, r, shank - headH), 0, -headH - (shank - headH) / 2));
-    } else {
-      parts.push(part(cyl(r, r, shank), 0, -shank / 2));
+    if (p.type === "nut") headH = 0;
+    const pitch = Math.max(p.d * 0.16, 0.02);
+    if (p.type === "washer") {
+      const ro = p.d, ri = r * 1.08, t = p.d * 0.18;
+      parts.push(part(lathe([[ri, 0], [ro, 0], [ro, t], [ri, t], [ri, 0]])));
+      return { geo: merge(parts), headH: t, headD: ro * 2 };
     }
-    parts.push(part(cyl(r, r * 0.15, tip), 0, -shank - tip / 2));
-    // thread rings
-    const pitch = Math.max(p.d * 0.3, 0.02),
-      start = p.type === "flat" ? headH : 0.1 * p.d,
-      end = shank + tip * 0.6;
-    if (p.type !== "wood") {
-      for (let y = start + pitch; y < end; y += pitch) parts.push(part(cyl(r * 1.2, r * 1.2, pitch * 0.5, 20), 0, -y));
-    } else {
-      for (let y = start + pitch; y < end; y += pitch) {
-        const k = 1 - Math.max(0, (y - shank) / tip) * 0.8;
-        parts.push(part(cyl(r * 1.35 * k, r * 1.35 * k, pitch * 0.5, 20), 0, -y));
+    if (p.type === "nut") {
+      const h = p.d * 0.8, across = p.d * 1.7;
+      // hex outside with a round hole through the middle
+      const R = across / Math.sqrt(3),
+        sh = new THREE.Shape();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        if (i === 0) sh.moveTo(Math.cos(a) * R, Math.sin(a) * R);
+        else sh.lineTo(Math.cos(a) * R, Math.sin(a) * R);
       }
+      sh.closePath();
+      const hole = new THREE.Path();
+      hole.absarc(0, 0, r * 1.02, 0, Math.PI * 2, true);
+      sh.holes.push(hole);
+      const ng = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelThickness: h * 0.06, bevelSize: h * 0.06, bevelSegments: 2, curveSegments: SEG });
+      ng.rotateX(-Math.PI / 2);
+      parts.push(part(ng));
+      parts.push(part(thread(r * 1.02, pitch, h, 0, 0))); // inner thread look
+      return { geo: merge(parts), headH: h, headD: across };
     }
-    // head
+    const tip = p.type === "wood" ? Math.min(L * 0.3, p.d * 1.6) : Math.min(L * 0.12, p.d * 0.35);
+    // flat (countersunk) head is a cone inside the surface
+    let top = 0;
+    if (p.type === "flat") {
+      parts.push(part(lathe([[0, 0], [headD / 2, 0], [r, -headH], [0, -headH]])));
+      top = -headH;
+    }
+    // bolts have a smooth unthreaded neck under the head, then thread
+    const smoothLen = isBolt && L > p.d * 3 ? L * 0.35 : 0;
+    if (p.type === "carriage") {
+      const sq = p.d * 0.95; // square neck that locks in wood
+      const g = new THREE.BoxGeometry(sq, p.d * 0.6, sq);
+      parts.push(part(g, 0, -p.d * 0.3));
+      top = -p.d * 0.6;
+    }
+    if (smoothLen > 0) parts.push(part(lathe([[r * 0.98, top], [r * 0.98, top - smoothLen]])));
+    const tStart = top - smoothLen;
+    parts.push(part(thread(p.type === "wood" ? r * 1.15 : r, p.type === "wood" ? pitch * 2.2 : pitch, tStart, -L, tip)));
+    parts.push(part(lathe([[0, -L], [r * 0.2, -L]]))); // closed tip
+    // heads
     if (p.type === "pan" || p.type === "wood") {
-      parts.push(part(cyl(headD / 2, headD / 2, headH * 0.65, 32), 0, headH * 0.325));
-      parts.push(part(cyl(headD / 2 * 0.6, headD / 2, headH * 0.35, 32), 0, headH * 0.825));
+      const R = headD / 2, H = headH, prof = [[0, 0], [R, 0]];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        prof.push([R * (1 - 0.35 * t * t), H * Math.sin((t * Math.PI) / 2)]);
+      }
+      prof.push([0, H]);
+      parts.push(part(lathe(prof)));
     } else if (p.type === "socket") {
-      parts.push(part(cyl(headD / 2, headD / 2, headH, 32), 0, headH / 2));
+      const R = headD / 2, H = headH, c = H * 0.08;
+      const s = r * 0.85; // hex key recess
+      parts.push(part(lathe([[0, 0], [R - c, 0], [R, c], [R, H - c], [R - c, H], [s, H], [s, H * 0.55], [0, H * 0.55]])));
     } else if (p.type === "hex") {
-      parts.push(part(cyl(headD / 2, headD / 2, headH, 6), 0, headH / 2));
+      parts.push(hexPrism(headD, headH, 0));
+    } else if (p.type === "flange") {
+      parts.push(part(lathe([[0, 0], [headD * 0.62, 0], [headD * 0.62, headH * 0.2], [0, headH * 0.2]])));
+      parts.push(hexPrism(headD * 0.95, headH * 0.8, headH * 0.2));
+    } else if (p.type === "carriage") {
+      const R = headD / 2 * 1.2, H = headH * 0.8, prof = [[0, 0], [R, 0]];
+      for (let i = 0; i <= 14; i++) {
+        const t = i / 14;
+        prof.push([R * Math.cos((t * Math.PI) / 2), H * Math.sin((t * Math.PI) / 2)]);
+      }
+      parts.push(part(lathe(prof)));
     }
     return { geo: merge(parts), headH, headD };
   }
 
+  window.cadScrewGeo = buildGeo;
   // ---------- The screw object ----------
   function make(point, n) {
     const mat = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.8, roughness: 0.35, side: THREE.DoubleSide });
@@ -125,7 +209,11 @@
     flat: '<path d="M4 4h16L14 9v11l-2 2-2-2V9z"/><path d="M10 13h4M10 17h4"/>',
     hex: '<path d="M8 3h8l3 3v3H5V6z"/><path d="M10 9v11l2 2 2-2V9"/><path d="M10 13h4M10 17h4"/>',
     set: '<path d="M9 3v17l3 2 3-2V3z"/><path d="M9 8h6M9 12h6M9 16h6"/>',
-    wood: '<path d="M6 8a6 4 0 0 1 12 0z"/><path d="M9 8l3 14 3-14"/><path d="M9.5 12l5 1M10 16l4 1"/>'
+    wood: '<path d="M6 8a6 4 0 0 1 12 0z"/><path d="M9 8l3 14 3-14"/><path d="M9.5 12l5 1M10 16l4 1"/>',
+    flange: '<path d="M4 9h16"/><path d="M8 3h8l2 3v3H6V6z"/><path d="M10 9v11l2 2 2-2V9"/><path d="M10 14h4M10 18h4"/>',
+    carriage: '<path d="M5 8a7 5 0 0 1 14 0z"/><path d="M9.5 8h5v3h-5z"/><path d="M10 11v9l2 2 2-2v-9"/><path d="M10 15h4M10 19h4"/>',
+    nut: '<path d="M8 5h8l4 7-4 7H8l-4-7z"/><circle cx="12" cy="12" r="3"/>',
+    washer: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'
   };
   const svg = (k) => '<svg viewBox="0 0 24 24">' + ico[k] + "</svg>";
   const grp = document.createElement("div");

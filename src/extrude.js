@@ -238,6 +238,7 @@
     want = false;
 
   function close() {
+    if (S && S.extra) S.extra.forEach((x) => x.m.material && x.m.material.emissive && x.m.material.emissive.setHex(0));
     S = null;
     arrow.visible = false;
     box.style.display = opts.style.display = "none";
@@ -295,6 +296,20 @@
     }
     return k.extrude(F, ...v);
   }
+  function allPrism(k, t) {
+    let p = prism(k, t);
+    (S.extra || []).forEach((x) => {
+      const keep = S;
+      Object.assign(x, { sym: keep.sym, draft: keep.draft, off: keep.off });
+      S = x;
+      try {
+        p = k.fuse(p, prism(k, t));
+      } finally {
+        S = keep;
+      }
+    });
+    return p;
+  }
   function showPreview() {
     want = false;
     const k = K();
@@ -303,7 +318,7 @@
       return;
     }
     try {
-      const pm = meshFromSolid(k, prism(k, S.t), 0xffffff);
+      const pm = meshFromSolid(k, allPrism(k, S.t), 0xffffff);
       const kd = kind(S.t);
       pm.material = new THREE.MeshBasicMaterial({ color: kd === "subtract" ? 0xff5a5a : kd === "union" ? 0x3ddc84 : 0x6fb3ff, transparent: true, opacity: 0.45, depthWrite: false });
       pm.renderOrder = 6;
@@ -313,7 +328,7 @@
     } catch (e) {}
   }
 
-  function open(hit) {
+  function open(hit, add) {
     const k = K();
     if (!k) return toast("The shape engine is still loading. Try again in a moment.");
     const m = hit.object;
@@ -376,6 +391,15 @@
         }
       };
     }
+    if (add) {
+      // Shift-tap more sketch profiles facing the same way: they extrude together
+      if (!S || !st.sheet || !S.sheet || st.n.dot(S.n) < 0.999) return toast("Only sketch shapes facing the same way can be added.");
+      (S.extra = S.extra || []).push(st);
+      if (st.m.material && st.m.material.emissive) st.m.material.emissive.setHex(0x1d4f91);
+      hint.textContent = 1 + S.extra.length + " profiles picked. They extrude together.";
+      want = true;
+      return;
+    }
     st.sym = false;
     st.draft = 0;
     st.off = 0;
@@ -402,7 +426,7 @@
     let made = [],
       gone = [];
     try {
-      const p = prism(k, t),
+      const p = allPrism(k, t),
         kd = kind(t);
       const col = (o) => (o.material && o.material.color ? o.material.color.getHex() : 0xb4b9c2);
       const op = (a, b) => (kd === "union" ? k.fuse(a, b) : kd === "subtract" ? k.cut(a, b) : k.common(a, b));
@@ -426,8 +450,12 @@
       toast("Extrude didn't work: " + (e.message || e));
       return close();
     }
-    const keep = gone[gone.length - 1];
-    if (made[0] && keep && !(st.sheet && kind(t) === "new")) made[0].userData.name = keep.userData.name;
+    (st.extra || []).forEach((x) => {
+      if (x.m.material && x.m.material.emissive) x.m.material.emissive.setHex(0);
+      if (!gone.includes(x.m)) gone.push(x.m);
+    });
+    const keep = gone.includes(st.host) ? st.host : gone.includes(st.m) && !st.sheet ? st.m : null;
+    if (made[0] && keep) made[0].userData.name = keep.userData.name;
     close();
     perform({
       redo() {
@@ -476,6 +504,7 @@
       const hits = raycaster.intersectObjects(shown(), false).filter((h) => h.face);
       // a sketch lying on a face wins over the face under it
       const hit = hits.length ? hits.find((h) => h.distance - hits[0].distance < 0.05 && isSheet(h.object)) || hits[0] : null;
+      if (S && hit && e.shiftKey && isSheet(hit.object) && hit.object !== S.m) return open(hit, true);
       if (S && hit && hit.object === S.m) {
         const a = along(e);
         if (a !== null) drag = { id: e.pointerId, a0: a, t0: S.t };

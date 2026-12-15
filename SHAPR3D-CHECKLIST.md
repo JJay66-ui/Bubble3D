@@ -19,7 +19,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Dashed line-up guides
 - [x] Type a size right after drawing; Tab = next side, Enter = done
 - [x] Constraints: horizontal, vertical, parallel, perpendicular, tangent, concentric, equal, symmetry (blue = locked, stay true when moved)
-- [ ] Constraints: coincident, midpoint, auto-constraints while drawing
+- [x] Constraints: coincident, midpoint
+- [~] Auto-constraints while drawing (snapping + line-up guides do this; no saved rule yet)
 
 ## Extrude (Tools > Extrude)
 - [x] Works on sketch profiles and flat faces
@@ -32,9 +33,10 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Extent: Through All (button)
 - [x] Extent: To Object (tap the face to reach)
 - [x] Extrude options sit in a bar at the bottom so they never cover the model
-- [ ] Start: Offset, From Plane
+- [x] Start: Offset (start offset box)
+- [ ] Start: From Plane
 - [x] Draft angle (degrees box)
-- [ ] Pick several profiles at once
+- [x] Pick several profiles at once (Shift-tap more sketches)
 - [x] Change result by hand: tap the badge (Union / Subtract / Intersect / New body)
 
 ## Fillet and Chamfer (Tools > Fillet / Chamfer)

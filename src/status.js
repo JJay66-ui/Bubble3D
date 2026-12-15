@@ -28,7 +28,9 @@
   function draw() {
     const ready = !!window.cadKernelReady;
     box.className = "cad-status " + (ready ? "ready" : notes.length ? "bad" : "wait");
-    box.textContent = (ready ? "Engine ready" : "Loading engine…") + (notes.length ? "\n" + notes.join("\n") : "");
+    const me = document.querySelector('script[src*="status.js"]');
+    const ver = me && /v=([\w]+)/.test(me.src) ? " · build " + me.src.match(/v=([\w]+)/)[1] : "";
+    box.textContent = (ready ? "Engine ready" : "Loading engine…") + ver + (notes.length ? "\n" + notes.join("\n") : "");
     // quiet once the engine is up and nothing is wrong
     if (ready && !notes.length) setTimeout(() => (box.style.display = "none"), 2500);
   }

@@ -34,7 +34,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Extent: To Object (tap the face to reach)
 - [x] Extrude options sit in a bar at the bottom so they never cover the model
 - [x] Start: Offset (start offset box)
-- [ ] Start: From Plane
+- [x] Start: From a face or plane ("Start from" button)
 - [x] Draft angle (degrees box)
 - [x] Pick several profiles at once (Shift-tap more sketches)
 - [x] Change result by hand: tap the badge (Union / Subtract / Intersect / New body)

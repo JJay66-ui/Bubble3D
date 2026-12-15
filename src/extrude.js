@@ -210,7 +210,19 @@
     if (e.key === "Enter") commit();
     else if (e.key === "Escape") close();
   });
-  opts.append(thruB, toB, symB, draftI, draftL, offI, offL);
+  // Start: From Plane / object - tap a face, the extrude starts level with it
+  const fromB = document.createElement("button");
+  fromB.textContent = "Start from";
+  fromB.style.cssText = thruB.style.cssText;
+  fromB.addEventListener("pointerdown", (e) => e.stopPropagation());
+  fromB.onclick = (e) => {
+    e.stopPropagation();
+    if (!S) return;
+    S.pickFrom = true;
+    fromB.style.background = "#2f8cff";
+    hint.textContent = "Tap the face or plane the extrude should start from.";
+  };
+  opts.append(thruB, toB, symB, draftI, draftL, offI, offL, fromB);
   document.body.appendChild(opts);
   ["pointerdown", "click", "keyup"].forEach((ev) => draftI.addEventListener(ev, (e) => e.stopPropagation()));
   symB.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -493,6 +505,17 @@
       e.stopImmediatePropagation();
       e.preventDefault();
       setRay(e);
+      if (S && S.pickFrom) {
+        const h = raycaster.intersectObjects(shown(), false).find((q) => q.face);
+        S.pickFrom = false;
+        fromB.style.background = "rgba(255,255,255,.14)";
+        if (h) {
+          S.off = S.n.dot(h.point) - S.n.dot(S.o);
+          offI.value = Math.round(toDisplay(S.off) * 100) / 100;
+          want = true;
+        }
+        return;
+      }
       if (S && S.pickTo) {
         const h = raycaster.intersectObjects(shown(), false).find((q) => q.face);
         S.pickTo = false;

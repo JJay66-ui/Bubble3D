@@ -167,7 +167,8 @@
   function build(k) {
     const edges = S.sel.map((x) => x.q.e);
     const dist = S.r2 ? { distance1: S.r, distance2: S.r2 } : S.r;
-    const r = S.kind === "fillet" ? k.fillet(S.s, edges, S.r) : k.chamfer(S.s, edges, dist);
+    const rad = S.r2 ? { start: S.r, end: S.r2 } : S.r; // variable radius: start -> end along the edge
+    const r = S.kind === "fillet" ? k.fillet(S.s, edges, rad) : k.chamfer(S.s, edges, dist);
     if (!r || !(k.getVolume(r) > 1e-7)) throw new Error("no result");
     return r;
   }
@@ -234,7 +235,9 @@
       S = { m: b.m, s: b.E.s, sel: [], r: 0, kind: tool };
       lab.textContent = tool === "fillet" ? "Radius" : "Distance";
       d2.value = "";
-      d2.style.display = d2L.style.display = tool === "chamfer" ? "" : "none";
+      d2L.textContent = tool === "chamfer" ? "2nd" : "End";
+      d2.title = tool === "chamfer" ? "Second distance (leave blank for equal)" : "End radius (leave blank for the same all along)";
+      S.r2 = 0;
     }
     const i = S.sel.findIndex((x) => x.q === b.q);
     if (i >= 0) S.sel.splice(i, 1);

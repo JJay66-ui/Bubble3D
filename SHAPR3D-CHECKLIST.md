@@ -44,7 +44,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Follows smooth (tangent) edge chains like Shapr3D
 - [x] Works on any edge of any solid (real engine)
 - [x] Chamfer: two-distance type (2nd box)
-- [ ] Variable radius fillet
+- [x] Variable radius fillet (End box)
 
 ## Geometry
 - [x] Extrude / fillet / chamfer results are exact solids (OpenCascade)

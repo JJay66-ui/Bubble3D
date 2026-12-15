@@ -124,6 +124,109 @@
     }
     sk = null;
   };
+  // ---------- Line on a tilted face: tap points, tap the first point again to close ----------
+  let poly = null;
+  const scr = (p) => {
+    const v = p.clone().project(camera);
+    return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+  };
+  function polyPreview(cur) {
+    const pts = poly.pts.map((uv) => atF(poly, uv));
+    if (cur) pts.push(atF(poly, cur));
+    prev.geometry.dispose();
+    prev.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+    prev.visible = true;
+  }
+  const atF = (f, uv) => f.o.clone().addScaledVector(f.u, uv[0]).addScaledVector(f.v, uv[1]);
+  function uvOn(f, e) {
+    setRay(e);
+    const t = raycaster.ray.intersectPlane(new THREE.Plane().setFromNormalAndCoplanarPoint(f.n, f.o), new V3());
+    if (!t) return null;
+    const d = t.sub(f.o);
+    return [r2(d.dot(f.u)), r2(d.dot(f.v))];
+  }
+  function polyEnd() {
+    poly = null;
+    prev.visible = false;
+  }
+  function polyBuild() {
+    const k = K(),
+      f = poly;
+    polyEnd();
+    if (!k || f.pts.length < 3) return;
+    try {
+      const vs = f.pts.map((uv) => {
+        const q = toO(atF(f, uv));
+        return k.makeVertex(q.x, q.y, q.z);
+      });
+      const face = k.makeFace(k.makeWire(vs.map((v, i) => k.makeEdge(v, vs[(i + 1) % vs.length]))));
+      const sheet = k.extrude(face, ...Object.values(toO(f.n.clone().multiplyScalar(0.02))));
+      const m = window.cadMeshFromSolid(k, sheet, 0xffd23f);
+      m.userData.sheet = true;
+      perform({
+        redo() {
+          addToScene(m);
+        },
+        undo() {
+          removeFromScene(m);
+        }
+      });
+      hint.textContent = "Shape closed on the tilted face. Use Extrude to pull it out or cut it in.";
+    } catch (err) {
+      if (window.cadToast) window.cadToast("Couldn't make that shape: " + (err.message || err), false);
+    }
+  }
+  addEventListener(
+    "pointerdown",
+    (e) => {
+      if (tool !== "line" || e.target !== el || e.button !== 0 || !K()) return;
+      if (e.pointerType === "touch" && window.cadPencil && window.cadPencil.on()) return;
+      if (!poly) {
+        const f = tilted(e);
+        if (!f) return;
+        poly = Object.assign(f, { pts: [[0, 0]] });
+      } else {
+        const uv = uvOn(poly, e);
+        if (!uv) return;
+        const first = scr(atF(poly, poly.pts[0]));
+        if (poly.pts.length >= 3 && Math.hypot(first[0] - e.clientX, first[1] - e.clientY) < 16) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          return polyBuild();
+        }
+        poly.pts.push(uv);
+      }
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      polyPreview(null);
+      hint.textContent = "Tap the next corner. Tap the first corner to close. Esc cancels.";
+    },
+    true
+  );
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (!poly) return;
+      const uv = uvOn(poly, e);
+      if (uv) polyPreview(uv);
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+  addEventListener(
+    "pointerup",
+    (e) => {
+      if (poly) e.stopImmediatePropagation();
+    },
+    true
+  );
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && poly) polyEnd();
+  });
+  (function polyFrame() {
+    requestAnimationFrame(polyFrame);
+    if (poly && tool !== "line") polyEnd();
+  })();
   window.cadTilt = { tilted, state: () => sk };
   addEventListener("pointerup", finish, true);
   addEventListener("pointercancel", (e) => {

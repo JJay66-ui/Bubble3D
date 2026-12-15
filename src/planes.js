@@ -1,0 +1,160 @@
+// Planes: sketch on any flat face, or on the front and side planes, in the normal 3D view
+// (like Shapr3D). Pick Line, Square or Circle, move over a shape: the flat face under the
+// cursor lights up blue. Press there and draw: the drawing sits on that face.
+// Empty space with the front (blue) or side (red) plane behind it draws on that plane;
+// anywhere else draws on the plate as before. Done, Esc, or another tool goes back to the plate.
+// Load after viewcube.js.
+(function () {
+  const FP = window.cadFacePlane;
+  if (!FP) return;
+  const V3 = THREE.Vector3;
+  const el = renderer.domElement;
+  const r3 = (v) => Math.round(v * 1e3) / 1e3;
+  const SKETCH = (t) => t === "line" || t === "rect" || t === "circle";
+  const noPick = () => {};
+  const inStandardView = () => {
+    const v = window.cadSketchHost && window.cadSketchHost.view();
+    return v && !v.free;
+  };
+
+  // ---------- Front and side planes ----------
+  const S = 24;
+  function originPlane(axis, color) {
+    const g = new THREE.Group();
+    const face = new THREE.Mesh(
+      new THREE.PlaneGeometry(S, S),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
+    );
+    const rim = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.PlaneGeometry(S, S)),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.45 })
+    );
+    face.raycast = rim.raycast = noPick; // never in the way of other picking
+    g.add(face, rim);
+    if (axis === "x") g.rotation.y = Math.PI / 2;
+    g.position.set(0, S / 2, 0);
+    g.visible = false;
+    g.userData.planeAxis = axis;
+    g.userData.face = face;
+    scene.add(g);
+    return g;
+  }
+  const origin = [originPlane("z", 0x4da3ff), originPlane("x", 0xff6b6b)];
+
+  // ---------- Blue highlight on the face you would draw on ----------
+  const glow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ color: 0x2f8cff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })
+  );
+  glow.raycast = noPick;
+  glow.visible = false;
+  glow.renderOrder = 4;
+  scene.add(glow);
+  const AXV = { x: new V3(1, 0, 0), y: new V3(0, 1, 0), z: new V3(0, 0, 1) };
+  const ZV = new V3(0, 0, 1);
+
+  const NAMES = {
+    y: ["Top", "Bottom"],
+    z: ["Front", "Back"],
+    x: ["Right", "Left"]
+  };
+  // What is under the cursor: a flat face, a front or side plane, or nothing (the plate).
+  function pick(e) {
+    setRay(e);
+    const list = shapes.filter((s) => s.visible !== false && !s.userData.screw);
+    const h = raycaster.intersectObjects(list, true).find((q) => q.face);
+    if (h) {
+      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+      for (const a of ["x", "y", "z"])
+        if (Math.abs(n[a]) > 0.995) {
+          const sign = n[a] > 0 ? 1 : -1;
+          return { axis: a, sign, d: r3(h.point[a]), at: h.point.clone(), size: faceSize(h.object, a), label: NAMES[a][sign > 0 ? 0 : 1] + " face" };
+        }
+      return { slanted: true };
+    }
+    let best = null;
+    origin.forEach((g) => {
+      if (!g.visible) return;
+      const a = g.userData.planeAxis;
+      const t = raycaster.ray.intersectPlane(new THREE.Plane(AXV[a].clone(), 0), new V3());
+      if (!t || t.y < 0 || t.y > S || Math.abs(a === "x" ? t.z : t.x) > S / 2) return;
+      const dd = t.distanceTo(raycaster.ray.origin);
+      if (!best || dd < best.dd) {
+        const sign = camera.position[a] >= 0 ? 1 : -1;
+        best = { dd, axis: a, sign, d: 0, at: t, size: 6, label: (a === "z" ? "Front" : "Side") + " plane" };
+      }
+    });
+    return best;
+  }
+  function faceSize(obj, a) {
+    const b = new THREE.Box3().setFromObject(obj).getSize(new V3());
+    const o = ["x", "y", "z"].filter((k) => k !== a);
+    return Math.max(1.5, Math.min(12, Math.max(b[o[0]], b[o[1]]) * 0.9));
+  }
+  function showGlow(c) {
+    if (!c || c.slanted) return (glow.visible = false);
+    glow.visible = true;
+    glow.scale.setScalar(c.size);
+    glow.quaternion.setFromUnitVectors(ZV, AXV[c.axis].clone().multiplyScalar(c.sign));
+    glow.position.copy(c.at);
+    glow.position[c.axis] = c.d + 0.012 * c.sign;
+  }
+
+  // ---------- "Sketching on…" chip ----------
+  const chip = document.createElement("div");
+  chip.style.cssText =
+    "position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:32;display:none;gap:10px;align-items:center;padding:7px 8px 7px 14px;border-radius:14px;background:rgba(28,31,38,.92);border:1px solid rgba(47,140,255,.6);color:#fff;font:13px -apple-system,sans-serif;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)";
+  const chipText = document.createElement("span");
+  const done = document.createElement("button");
+  done.textContent = "Done";
+  done.style.cssText = "padding:5px 12px;border:none;border-radius:10px;background:#2f8cff;color:#fff;font-size:13px";
+  chip.append(chipText, done);
+  document.body.appendChild(chip);
+  function leave() {
+    FP.clear();
+    chip.style.display = "none";
+    hint.textContent = "Back to drawing on the plate.";
+  }
+  done.onclick = leave;
+
+  // Decide the drawing plane before the drawing code sees the press.
+  addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.target !== el || e.button !== 0 || !SKETCH(tool) || inStandardView()) return;
+      const c = pick(e),
+        cur = FP.get();
+      if (c && !c.slanted) {
+        if (!cur || cur.axis !== c.axis || cur.sign !== c.sign || Math.abs(cur.d - c.d) > 1e-3) {
+          FP.set(c.axis, c.sign, c.d, c.label);
+          chipText.textContent = "Sketching on the " + c.label.toLowerCase();
+          chip.style.display = "flex";
+        }
+        glow.visible = false;
+      } else if (c && c.slanted && !cur) {
+        hint.textContent = "That face is tilted. For now you can sketch on flat faces that point up, down, front, back or sideways.";
+      }
+      // nothing under the cursor while on a face: keep drawing on that face's plane
+    },
+    true
+  );
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && FP.get()) leave();
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (e.buttons || !SKETCH(tool) || inStandardView()) return (glow.visible = false);
+    showGlow(pick(e));
+  });
+  el.addEventListener("pointerleave", () => (glow.visible = false));
+
+  (function frame() {
+    requestAnimationFrame(frame);
+    const on = SKETCH(tool) && !inStandardView();
+    origin.forEach((g) => (g.visible = on));
+    if (!on) glow.visible = false;
+    if (FP.get() && !SKETCH(tool)) {
+      FP.clear();
+      chip.style.display = "none";
+    }
+  })();
+})();

@@ -71,6 +71,18 @@
       " view. Pick Line or Square and draw on the first surface facing you. Drag the cube to rotate.";
   }
   window.cadSetView = setView;
+  // Sketch on any flat face or plane in the normal 3D view (planes.js picks it).
+  window.cadFacePlane = {
+    set(axis, sign, d, label) {
+      view = { name: "Face", free: true, axis, sign, d, label, yaw, pitch };
+      lock = { name: "Face", d, tool };
+    },
+    clear() {
+      if (view && view.free) view = null;
+      if (lock && lock.name === "Face") lock = null;
+    },
+    get: () => (view && view.free ? view : null)
+  };
   window.cadSketchHost = {
     view: () => view,
     depth: nearestDepth,
@@ -518,8 +530,8 @@
           }
         } else if (topChoice.d === 0 && !lock) return; // plate: normal ground drawing
       }
-      if (lock && (lock.name !== view.name || tool !== lock.tool)) lock = null;
-      const d = lock ? lock.d : view.name === "Top" && topChoice ? topChoice.d : hit ? r3(hit.point[view.axis]) : nearestDepth();
+      if (lock && (lock.name !== view.name || tool !== lock.tool)) lock = view.free ? { name: "Face", d: view.d, tool } : null;
+      const d = view.free ? view.d : lock ? lock.d : view.name === "Top" && topChoice ? topChoice.d : hit ? r3(hit.point[view.axis]) : nearestDepth();
       lock = { name: view.name, d, tool };
       const p = planePoint(e, d);
       if (!p) return;
@@ -647,10 +659,10 @@
 
   (function frame() {
     requestAnimationFrame(frame);
-    if (view && (Math.abs(yaw - view.yaw) > 0.02 || Math.abs(pitch - view.pitch) > 0.02)) view = null;
+    if (view && !view.free && (Math.abs(yaw - view.yaw) > 0.02 || Math.abs(pitch - view.pitch) > 0.02)) view = null;
     let show = false;
     if (view && (DRAW.includes(tool) || tool === "circle" || (window.cadSketchTools && window.cadSketchTools.has(tool))) && !(view.name === "Top" && !sk && !window.cadSketchBusy)) {
-      const d = sk ? sk.d : nearestDepth();
+      const d = sk ? sk.d : view.free ? view.d : nearestDepth();
       grid.rotation.set(0, 0, 0);
       if (view.axis === "x") grid.rotation.z = PI / 2;
       if (view.axis === "z") grid.rotation.x = PI / 2;

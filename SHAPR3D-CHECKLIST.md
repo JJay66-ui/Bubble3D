@@ -11,6 +11,13 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Less stutter on big models (shape boxes remembered)
 - [x] Hover highlight of faces in Select and Extrude (edges light up in Fillet/Chamfer)
 
+## iPad + Apple Pencil (main way Jay uses it)
+- [x] Pencil mode turns on the first time the Pencil touches: Pencil draws/picks, fingers move the view
+- [x] One finger spins, two fingers pinch-zoom and pan, two-finger tap = undo
+- [x] In Select a finger tap still picks (like Shapr3D)
+- [ ] Bigger touch targets on the cards and menus for iPad
+- [ ] Number keypad with units (iPad shows its own number pad for now)
+
 ## Sketching
 - [x] Sketch on any flat face (blue highlight under cursor)
 - [x] Front and side planes shown while drawing (floor wins when looking down; planes win from low views)

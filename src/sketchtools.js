@@ -1338,8 +1338,15 @@
     const sol = solve(con);
     if (!sol) return toast("Couldn't set that rule.");
     const objs = lineObjsOf(picked);
+    // a rule you set by hand replaces automatic ones on the same lines (they would fight)
+    const keys = [con.k1, con.k2, con.k3].filter(Boolean);
+    const autos = CONS.filter((c) => c.auto && keys.includes(c.k1));
     perform({
       redo() {
+        autos.forEach((a) => {
+          const i = CONS.indexOf(a);
+          if (i >= 0) CONS.splice(i, 1);
+        });
         sol.edits.forEach((x) => x.redo());
         CONS.push(con);
         tint(objs, true);
@@ -1348,6 +1355,7 @@
         sol.edits.slice().reverse().forEach((x) => x.undo());
         const i = CONS.indexOf(con);
         if (i >= 0) CONS.splice(i, 1);
+        autos.forEach((a) => CONS.push(a));
         tint(objs, false);
       }
     });

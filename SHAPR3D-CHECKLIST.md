@@ -83,6 +83,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Bubble3D Extrude now uses the same card layout and solid preview
 - [x] Sketch rule shortcuts: Shift+A/P/T/N/M/C/V/E/S, shown on the buttons
 - [ ] Sketch rule panel docked on the right like Shapr3D
+- [x] Shapr3D single-key tool shortcuts (L A I R C G T E F H V W M S, Ctrl+U/B/I)
 - [ ] Rectangle click-click option
 - [ ] Number keypad with units and math
 - [ ] Split Body, Offset Face, Fill, Replace Face, Wrap & Emboss, Thread, Slot, Polygon, Text

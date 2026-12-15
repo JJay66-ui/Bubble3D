@@ -157,10 +157,27 @@
     const c = [b.min, b.max];
     let span = 0;
     for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) span = Math.max(span, Math.abs(S.n.dot(new V3(c[x].x, c[y].y, c[z].z)) - S.n.dot(S.o)));
-    setT(-(span + 0.1));
+    setT(-(span + 0.1), false, true);
     inp.focus();
   };
-  box.append(inp, unitL, badge, thruB, symB, draftI, draftL);
+  // Extent: To Object - tap any face or point, the extrude ends level with it
+  const toB = document.createElement("button");
+  toB.textContent = "To object";
+  toB.style.cssText = thruB.style.cssText;
+  toB.addEventListener("pointerdown", (e) => e.stopPropagation());
+  toB.onclick = (e) => {
+    e.stopPropagation();
+    if (!S) return;
+    S.pickTo = true;
+    toB.style.background = "#2f8cff";
+    hint.textContent = "Tap the face or point the extrude should reach.";
+  };
+  box.append(inp, unitL, badge);
+  const opts = document.createElement("div");
+  opts.style.cssText =
+    "position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:33;display:none;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(28,31,38,.95);border:1px solid rgba(255,255,255,.18);color:#fff;font:12px -apple-system,sans-serif";
+  opts.append(thruB, toB, symB, draftI, draftL);
+  document.body.appendChild(opts);
   ["pointerdown", "click", "keyup"].forEach((ev) => draftI.addEventListener(ev, (e) => e.stopPropagation()));
   symB.addEventListener("pointerdown", (e) => e.stopPropagation());
   const symText = () => (symB.textContent = S && S.sym ? "Both sides" : "One side");
@@ -193,7 +210,7 @@
   function close() {
     S = null;
     arrow.visible = false;
-    box.style.display = "none";
+    box.style.display = opts.style.display = "none";
     if (preview) {
       scene.remove(preview);
       preview = null;
@@ -206,8 +223,8 @@
     return S.host ? (S.intoHost(t) ? "subtract" : "union") : "new";
   }
   const BADGE = { union: ["Union", "#1f9d55"], subtract: ["Subtract", "#c0392b"], new: ["New body", "#2f8cff"] };
-  function setT(t, fromBox) {
-    S.t = Math.round(t / STEP) * STEP;
+  function setT(t, fromBox, exact) {
+    S.t = exact || fromBox ? t : Math.round(t / STEP) * STEP;
     arrow.position.copy(S.o).addScaledVector(S.n, S.t);
     const kd = kind(S.t);
     badge.textContent = BADGE[kd][0];
@@ -336,7 +353,7 @@
     const sc = Math.max(0.6, camera.position.distanceTo(st.o) / 14);
     arrow.scale.setScalar(sc);
     arrow.visible = true;
-    box.style.display = "flex";
+    box.style.display = opts.style.display = "flex";
     setT(0);
     hint.textContent = "Drag the blue arrow or type a distance. Enter or tap empty space to finish, Esc to cancel.";
     setTimeout(() => inp.focus(), 0);
@@ -406,6 +423,13 @@
       e.stopImmediatePropagation();
       e.preventDefault();
       setRay(e);
+      if (S && S.pickTo) {
+        const h = raycaster.intersectObjects(shown(), false).find((q) => q.face);
+        S.pickTo = false;
+        toB.style.background = "rgba(255,255,255,.14)";
+        if (h) setT(S.n.dot(h.point) - S.n.dot(S.o), false, true);
+        return;
+      }
       if (S && raycaster.intersectObject(arrow, true)[0]) {
         const a = along(e);
         if (a !== null) drag = { id: e.pointerId, a0: a, t0: S.t };

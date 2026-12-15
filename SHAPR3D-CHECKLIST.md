@@ -29,7 +29,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Coplanar faces merge after (clean single faces)
 - [x] Symmetric ("Both sides" button)
 - [x] Extent: Through All (button)
-- [ ] Extent: To Object
+- [x] Extent: To Object (tap the face to reach)
+- [x] Extrude options sit in a bar at the bottom so they never cover the model
 - [ ] Start: Offset, From Plane
 - [x] Draft angle (degrees box)
 - [ ] Pick several profiles at once

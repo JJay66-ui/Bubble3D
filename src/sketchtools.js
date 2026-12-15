@@ -47,10 +47,20 @@
   };
   const opt = { sides: 6, text: "Text", size: 10, off: 2, outward: true, faces: true, con: "parallel" };
   let status = null;
+  const BAR_CSS = bar.style.cssText;
+  // Shapr3D docks the sketch rules on the right as a column
+  const RULES_CSS =
+    "position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:190px;max-height:80vh;overflow:auto;padding:10px;border-radius:16px;background:rgba(28,31,38,.95);border:1px solid rgba(255,255,255,.18);color:#fff;font:13px -apple-system,sans-serif";
   function buildBar(t) {
     bar.innerHTML = "";
     status = null;
+    bar.style.cssText = t === "constrain" ? RULES_CSS : BAR_CSS;
     bar.style.display = "flex";
+    if (t === "constrain") {
+      const h = lab("Sketch rules");
+      h.style.cssText = "font-weight:600;font-size:14px;padding:2px 4px 4px";
+      bar.appendChild(h);
+    }
     if (t === "polygon") {
       const n = lab(String(opt.sides));
       n.style.cssText = "min-width:22px;text-align:center;font-weight:600";
@@ -121,7 +131,7 @@
       });
       window.cadPickConstraint = sel;
       status = lab("");
-      status.style.cssText = "flex-basis:100%;text-align:center;opacity:.85";
+      status.style.cssText = "flex-basis:100%;text-align:center;opacity:.85;font-size:12px;padding-top:4px";
       bar.appendChild(status);
       sel(opt.con);
     } else bar.style.display = "none";
@@ -1341,7 +1351,8 @@
         tint(objs, false);
       }
     });
-    ok(RULE[con.type] + " locked" + (sol.edits.length ? ". The second one moved to match." : ". They already matched.") + " They stay locked if you move either one. Rule-locked lines are blue.");
+    if (CNEED[con.type] === 1) ok(RULE[con.type] + " locked. It stays that way if you move it. Rule-locked lines are blue.");
+    else ok(RULE[con.type] + " locked" + (sol.edits.length ? ". The second one moved to match." : ". They already matched.") + " They stay locked if you move either one. Rule-locked lines are blue.");
   }
   // keep locked rules true after the user moves things
   function resolveAll() {

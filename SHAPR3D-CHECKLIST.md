@@ -89,7 +89,7 @@ Legend: [x] done · [~] partly · [ ] not yet
   Distance stepper, Draft Angle stepper, Start (From Profile / Offset), Result (New Body / Union / Subtract / Intersect)
 - [x] Bubble3D Extrude now uses the same card layout and solid preview
 - [x] Sketch rule shortcuts: Shift+A/P/T/N/M/C/V/E/S, shown on the buttons
-- [ ] Sketch rule panel docked on the right like Shapr3D
+- [x] Sketch rules panel docked on the right like Shapr3D
 - [x] Shapr3D single-key tool shortcuts (L A I R C G T E F H V W M S, Ctrl+U/B/I)
 - [x] Click-click drawing for Rectangle, Circle, Line (tap, move, tap); dragging still works
 - [x] Number keypad (iPad) with + − × ÷, brackets and units; math also works when typing on a keyboard (e.g. 20+5, 2cm, 1in)

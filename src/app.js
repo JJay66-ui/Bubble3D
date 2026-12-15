@@ -184,6 +184,7 @@ const tools = [
   ["rect", "\u25ad", "Square"],
   ["circle", "\u25ef", "Circle"],
   ["polygon", "\u2b20", "Polygon"],
+  ["slot", "\u2b2d\ufe0e", "Slot"],
   ["ellipse", "\u2b2d", "Ellipse"],
   ["spline", "\u223f", "Spline"],
   ["text", "T", "Text"],
@@ -222,7 +223,7 @@ tools.forEach(([id, icon, label]) => {
 // ---- Grouped toolbar: tap a group bubble and its tools fly out to the right ----
 const GROUPS = [
   { id: "g_pick", label: "Select", ids: ["select"] },
-  { id: "g_draw", label: "Draw", ids: ["line", "arc", "rect", "circle", "polygon", "ellipse", "spline", "text"] },
+  { id: "g_draw", label: "Draw", ids: ["line", "arc", "rect", "circle", "polygon", "slot", "ellipse", "spline", "text"] },
   { id: "g_sketch", label: "Sketch", ids: ["trim", "offset", "project", "constrain"] },
   { id: "g_create", label: "Create", ids: ["extrude", "revolve", "loft", "sweep", "fill", "emboss"] },
   { id: "g_modify", label: "Modify", ids: ["chamfer", "fillet", "shell", "offsetface", "replaceface", "thread", "split", "splitbody"] },

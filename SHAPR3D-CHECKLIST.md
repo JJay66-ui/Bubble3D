@@ -93,4 +93,6 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Shapr3D single-key tool shortcuts (L A I R C G T E F H V W M S, Ctrl+U/B/I)
 - [x] Click-click drawing for Rectangle, Circle, Line (tap, move, tap); dragging still works
 - [x] Number keypad (iPad) with + − × ÷, brackets and units; math also works when typing on a keyboard (e.g. 20+5, 2cm, 1in)
-- [ ] Split Body, Offset Face, Fill, Replace Face, Wrap & Emboss, Thread, Slot, Polygon, Text
+- [x] Slot (center to center, then width) on the plate or any flat face
+- [x] Already in Bubble3D: Split Body, Offset Face, Fill, Match (Replace) Face, Emboss, Thread, Polygon, Text
+- [ ] Bridge Curve, Intersection Curve

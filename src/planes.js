@@ -86,6 +86,10 @@
     });
     return best;
   }
+  window.cadPlaneUnder = (e) => {
+    const c = pick(e);
+    return c && !c.slanted ? c : null;
+  };
   function faceSize(obj, a) {
     const b = new THREE.Box3().setFromObject(obj).getSize(new V3());
     const o = ["x", "y", "z"].filter((k) => k !== a);

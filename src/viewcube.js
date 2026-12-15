@@ -230,6 +230,8 @@
     n[view.axis] = 1;
     const t = new THREE.Vector3();
     if (!raycaster.ray.intersectPlane(new THREE.Plane(n, -d), t)) return null;
+    const snapped = window.cadSnapAt && window.cadSnapAt(e, t.clone(), view.axis, d);
+    if (snapped) return snapped; // locked onto a point or lined up with one
     const [A, B] = others(view.axis);
     t[A] = Math.round(t[A] * 2) / 2;
     t[B] = Math.round(t[B] * 2) / 2;

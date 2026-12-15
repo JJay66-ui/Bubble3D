@@ -433,10 +433,19 @@
     ["pointerdown", "pointerup", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
     inp.addEventListener("keydown", (e) => {
       e.stopPropagation();
-      if (e.key === "Enter") {
+      if (e.key === "Enter" || e.key === "Tab") {
+        e.preventDefault();
         const v = parseFloat(inp.value);
         if (!(v > 0)) return toast("Type a number above zero.");
+        const t = en.t,
+          tab = e.key === "Tab";
         commit(key, v);
+        if (tab)
+          setTimeout(() => {
+            refresh();
+            const nx = entries.find((q) => q.t.id === t.id && q.key !== key);
+            if (nx) startEdit(nx.key);
+          }, 30);
       } else if (e.key === "Escape") {
         stopEdit();
         refresh();
@@ -714,5 +723,24 @@
       svg.innerHTML = s;
     }
   })();
+  // Shapr3D-style: just start typing a number right after drawing, and it goes into the first size.
+  // Tab locks it and moves to the next side; Enter locks it and finishes.
+  addEventListener("keydown", (e) => {
+    if (editing || !on || !/^[0-9.]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/INPUT|SELECT|TEXTAREA/.test((e.target && e.target.tagName) || "")) return;
+    if (!entries.length) return;
+    const t = entries[entries.length - 1].t;
+    const first = entries.find((q) => q.t.id === t.id);
+    if (!first) return;
+    e.preventDefault();
+    startEdit(first.key);
+    const inp = editing && editing.input;
+    const box = inp || (pills.get(first.key) && pills.get(first.key).el.querySelector("input"));
+    if (box) {
+      box.value = e.key;
+      box.focus();
+      box.dispatchEvent(new Event("input"));
+    }
+  });
   window.cadDims = { refresh, gather };
 })();

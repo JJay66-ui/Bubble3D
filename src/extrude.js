@@ -222,8 +222,126 @@
     fromB.style.background = "#2f8cff";
     hint.textContent = "Tap the face or plane the extrude should start from.";
   };
-  opts.append(thruB, toB, symB, draftI, draftL, offI, offL, fromB);
+  // ---- Shapr3D-style parameter card (left side): Profile, Sides, Extent, Distance, Draft, Start, Result
+  opts.style.cssText =
+    "position:fixed;left:96px;bottom:70px;z-index:33;display:none;flex-direction:column;gap:2px;width:250px;padding:8px 10px 10px;border-radius:14px;background:rgba(28,31,38,.96);border:1px solid rgba(255,255,255,.14);color:#fff;font:13px -apple-system,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.4)";
+  const row = (label, ...kids) => {
+    const r = document.createElement("div");
+    r.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px;border-top:1px solid rgba(255,255,255,.07)";
+    const l = document.createElement("span");
+    l.textContent = label;
+    l.style.opacity = ".85";
+    const w = document.createElement("div");
+    w.style.cssText = "display:flex;align-items:center;gap:4px";
+    w.append(...kids);
+    r.append(l, w);
+    return r;
+  };
+  const pill = (txt) => {
+    const b = document.createElement("button");
+    b.textContent = txt;
+    b.style.cssText = "padding:4px 9px;border:none;border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:12px";
+    ["pointerdown", "click"].forEach((ev) => b.addEventListener(ev, (e) => e.stopPropagation()));
+    return b;
+  };
+  const sel = (opts2) => {
+    const s2 = document.createElement("select");
+    s2.style.cssText = "padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#14171d;color:#fff;font-size:12px";
+    opts2.forEach(([v, t]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = t;
+      s2.appendChild(o);
+    });
+    ["pointerdown", "click", "keydown"].forEach((ev) => s2.addEventListener(ev, (e) => e.stopPropagation()));
+    return s2;
+  };
+  const title = document.createElement("div");
+  title.innerHTML = "<b>Extrude</b>";
+  title.style.cssText = "padding:2px 2px 6px;font-size:14px";
+  const profL = document.createElement("span");
+  const oneB = pill("One-Sided"),
+    symB2 = pill("Symmetric");
+  const extS = sel([["d", "Distance"], ["to", "To Object"], ["thru", "Through All"]]);
+  const dMinus = pill("−"),
+    dPlus = pill("+"),
+    dVal = document.createElement("span");
+  dVal.style.cssText = "min-width:64px;text-align:center";
+  const aMinus = pill("−"),
+    aPlus = pill("+"),
+    aVal = document.createElement("span");
+  aVal.style.cssText = "min-width:40px;text-align:center";
+  const startS = sel([["p", "From Profile"], ["off", "Offset"], ["face", "From Face"]]);
+  const resB = { new: pill("New"), union: pill("Union"), subtract: pill("Sub"), intersect: pill("Int") };
+  resB.new.title = "New Body";
+  resB.subtract.title = "Subtract";
+  resB.intersect.title = "Intersect";
+  draftI.style.display = draftL.style.display = "none";
+  offI.style.width = "54px";
+  offI.style.display = offL.style.display = "none";
+  [thruB, toB, symB, fromB].forEach((b) => (b.style.display = "none"));
+  opts.append(
+    title,
+    row("Profile", profL),
+    row("Sides", oneB, symB2),
+    row("Extent", extS),
+    row("Distance", dMinus, dVal, dPlus),
+    row("Draft Angle", aMinus, aVal, aPlus),
+    row("Start", startS, offI),
+    row("Result", resB.new, resB.union, resB.subtract, resB.intersect),
+    thruB,
+    toB,
+    symB,
+    fromB,
+    draftI
+  );
   document.body.appendChild(opts);
+  const on = (b, yes) => (b.style.background = yes ? "#2f8cff" : "rgba(255,255,255,.12)");
+  function cardSync() {
+    if (!S) return;
+    profL.textContent = 1 + (S.extra ? S.extra.length : 0) + (S.sheet ? " profile" : " face") + (S.extra && S.extra.length ? "s" : "");
+    on(oneB, !S.sym);
+    on(symB2, !!S.sym);
+    dVal.textContent = fmt(Math.abs(S.t));
+    aVal.textContent = (S.draft || 0) + "°";
+    const kd = kind(S.t);
+    Object.keys(resB).forEach((k2) => on(resB[k2], k2 === kd));
+  }
+  oneB.onclick = () => S && S.sym && (symB.onclick(new Event("click")), cardSync());
+  symB2.onclick = () => S && !S.sym && (symB.onclick(new Event("click")), cardSync());
+  extS.onchange = () => {
+    if (!S) return;
+    if (extS.value === "thru") thruB.onclick(new Event("click"));
+    if (extS.value === "to") toB.onclick(new Event("click"));
+    extS.value = "d";
+  };
+  dMinus.onclick = () => S && setT(S.t - 0.1, false, true);
+  dPlus.onclick = () => S && setT(S.t + 0.1, false, true);
+  const setDraft = (v) => {
+    draftI.value = v;
+    draftI.dispatchEvent(new Event("input"));
+    cardSync();
+  };
+  aMinus.onclick = () => S && setDraft((S.draft || 0) - 1);
+  aPlus.onclick = () => S && setDraft((S.draft || 0) + 1);
+  startS.onchange = () => {
+    if (!S) return;
+    offI.style.display = startS.value === "off" ? "" : "none";
+    if (startS.value === "p") {
+      offI.value = "";
+      offI.dispatchEvent(new Event("input"));
+    }
+    if (startS.value === "off") offI.focus();
+    if (startS.value === "face") fromB.onclick(new Event("click"));
+  };
+  Object.keys(resB).forEach((k2) => {
+    resB[k2].onclick = () => {
+      if (!S) return;
+      if (S.sheet && !S.host && k2 !== "new") return toast("Nothing to join or cut here: this makes a new body.");
+      S.mode = k2;
+      setT(S.t, false, true);
+    };
+  });
   ["pointerdown", "click", "keyup"].forEach((ev) => draftI.addEventListener(ev, (e) => e.stopPropagation()));
   symB.addEventListener("pointerdown", (e) => e.stopPropagation());
   const symText = () => (symB.textContent = S && S.sym ? "Both sides" : "One side");
@@ -280,6 +398,7 @@
     unitL.textContent = UNITS[unitIndex].name;
     if (!fromBox) inp.value = Math.round(toDisplay(S.t) * 100) / 100;
     want = true;
+    cardSync();
   }
   // The solid that this extrude adds or removes, in OCCT space
   function prism(k, t) {
@@ -336,7 +455,10 @@
     try {
       const pm = meshFromSolid(k, allPrism(k, S.t), 0xffffff);
       const kd = kind(S.t);
-      pm.material = new THREE.MeshBasicMaterial({ color: kd === "subtract" ? 0xff5a5a : kd === "union" ? 0x3ddc84 : 0x6fb3ff, transparent: true, opacity: 0.45, depthWrite: false });
+      pm.material =
+        kd === "subtract" || kd === "intersect"
+          ? new THREE.MeshBasicMaterial({ color: kd === "subtract" ? 0xff5a5a : 0xb07cff, transparent: true, opacity: 0.45, depthWrite: false })
+          : new THREE.MeshStandardMaterial({ color: 0xc3c8d0, metalness: 0.1, roughness: 0.55 });
       pm.renderOrder = 6;
       if (preview) scene.remove(preview);
       preview = pm;
@@ -427,7 +549,11 @@
     const sc = Math.max(0.6, camera.position.distanceTo(st.o) / 14);
     arrow.scale.setScalar(sc);
     arrow.visible = true;
-    box.style.display = opts.style.display = "flex";
+    box.style.display = "flex";
+    opts.style.display = "flex";
+    startS.value = "p";
+    extS.value = "d";
+    offI.style.display = "none";
     setT(0);
     hint.textContent = "Drag the blue arrow or type a distance. Enter or tap empty space to finish, Esc to cancel.";
     setTimeout(() => inp.focus(), 0);

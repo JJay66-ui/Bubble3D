@@ -63,3 +63,25 @@ Legend: [x] done · [~] partly · [ ] not yet
 3. Shell, Mirror, Pattern
 4. Constraints in sketches
 5. Cloud save (later)
+
+## Notes from the real Shapr3D app (checked on Jay's PC, Dec 15)
+- Tools menu: Offset Face, Fillet (F), Chamfer, Extrude (E), Shell (H), Loft, Union (Ctrl+U), Subtract (Ctrl+B),
+  Intersect (Ctrl+I), Split Body, Revolve (V), Sweep (W), Fill, Replace Face, Project as Edge, Wrap & Emboss,
+  Thread, Bridge Curve, Intersection Curve
+- Sketch menu: Line (L), Arc (A, 3 points), Spline (I), Point, Rectangle (R, diagonal), Circle (C, center), Ellipse,
+  Polygon (G), Slot, Project (P), Offset Edge (O), Extend, Fillet, Text, Move/Rotate (M), Scale (S),
+  Pattern Linear/Circular, Rotate Around Axis, Mirror, Trim (T), Delete, Construction toggle
+- Construct: Plane, Axis. Transform: Move/Rotate (M), Scale (S), Translate (N), Pattern, Rotate Around Axis, Align, Mirror
+- Rectangle is click-click (two corners), Enter finishes; hint banner at the top; "Normal to Sketch" button
+- In a sketch, a Constraint panel shows on the right: Parallel (Shift+A), Perpendicular (Shift+P), Tangent (Shift+T),
+  Coincident (Shift+N), Midpoint (Shift+M), Concentric (Shift+C), Horizontal/Vertical (Shift+V), Equal (Shift+E),
+  Symmetry (Shift+S), Disconnect, Lock (Shift+L), Make Construction
+- Extrude: dashed line with a distance pill, a draft-angle handle with a degrees pill; preview is the real solid
+- Number entry opens a keypad with units (mr, cm, m, de) and math (fx, brackets, + - x /)
+- Extrude card: Profile (Edit...), Sides (One-Sided / Symmetric), Extent (Distance / To Object / Through All),
+  Distance stepper, Draft Angle stepper, Start (From Profile / Offset), Result (New Body / Union / Subtract / Intersect)
+- [x] Bubble3D Extrude now uses the same card layout and solid preview
+- [ ] Sketch constraint panel on the right with Shift shortcuts
+- [ ] Rectangle click-click option
+- [ ] Number keypad with units and math
+- [ ] Split Body, Offset Face, Fill, Replace Face, Wrap & Emboss, Thread, Slot, Polygon, Text

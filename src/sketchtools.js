@@ -1354,6 +1354,35 @@
     if (CNEED[con.type] === 1) ok(RULE[con.type] + " locked. It stays that way if you move it. Rule-locked lines are blue.");
     else ok(RULE[con.type] + " locked" + (sol.edits.length ? ". The second one moved to match." : ". They already matched.") + " They stay locked if you move either one. Rule-locked lines are blue.");
   }
+  // Shapr3D-style auto rules: a line drawn exactly level or upright gets Horizontal / Vertical by itself
+  const seenLines = new WeakSet();
+  let autoReady = false;
+  setInterval(() => {
+    const ls = scene.children.filter((o2) => o2.userData && o2.userData.isLine && o2.userData.a && !o2.userData.curve);
+    if (!autoReady) {
+      ls.forEach((o2) => seenLines.add(o2)); // lines already there when the page loads stay as they are
+      autoReady = true;
+      return;
+    }
+    ls.forEach((o2) => {
+      if (seenLines.has(o2)) return;
+      seenLines.add(o2);
+      if (window.cadAutoRules === false) return;
+      const en = resolveKey(o2);
+      if (!en) return;
+      let L;
+      try {
+        L = lineDir(en);
+      } catch (e) {
+        return;
+      }
+      if (!L || L.L < 0.05) return;
+      const type = Math.abs(L.d[1]) < 1e-6 ? "horizontal" : Math.abs(L.d[0]) < 1e-6 ? "vertical" : null;
+      if (!type || CONS.some((c) => c.k1 === o2)) return;
+      CONS.push({ type, k1: o2, k2: null, k3: null, auto: true });
+      tint([o2], true);
+    });
+  }, 300);
   // keep locked rules true after the user moves things
   function resolveAll() {
     if (!CONS.length) return;

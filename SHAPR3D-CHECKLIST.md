@@ -27,7 +27,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Type a size right after drawing; Tab = next side, Enter = done
 - [x] Constraints: horizontal, vertical, parallel, perpendicular, tangent, concentric, equal, symmetry (blue = locked, stay true when moved)
 - [x] Constraints: coincident, midpoint
-- [~] Auto-constraints while drawing (snapping + line-up guides do this; no saved rule yet)
+- [x] Auto rules while drawing: a line drawn level or upright gets Horizontal / Vertical by itself (blue)
 
 ## Extrude (Tools > Extrude)
 - [x] Works on sketch profiles and flat faces

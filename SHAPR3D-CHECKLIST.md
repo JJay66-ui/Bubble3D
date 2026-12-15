@@ -9,7 +9,7 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Camera glides (orbit, pan, zoom, view-cube jumps ease in)
 - [x] Flick to keep spinning
 - [x] Less stutter on big models (shape boxes remembered)
-- [ ] Hover highlight of faces/edges in Select
+- [x] Hover highlight of faces in Select and Extrude (edges light up in Fillet/Chamfer)
 
 ## Sketching
 - [x] Sketch on any flat face (blue highlight under cursor)

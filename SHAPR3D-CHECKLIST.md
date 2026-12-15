@@ -15,8 +15,8 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [x] Pencil mode turns on the first time the Pencil touches: Pencil draws/picks, fingers move the view
 - [x] One finger spins, two fingers pinch-zoom and pan, two-finger tap = undo
 - [x] In Select a finger tap still picks (like Shapr3D)
-- [ ] Bigger touch targets on the cards and menus for iPad
-- [ ] Number keypad with units (iPad shows its own number pad for now)
+- [x] Bigger touch targets on the cards for iPad
+- [x] Number keypad pops up on iPad instead of the iPad keyboard
 
 ## Sketching
 - [x] Sketch on any flat face (blue highlight under cursor)
@@ -92,5 +92,5 @@ Legend: [x] done · [~] partly · [ ] not yet
 - [ ] Sketch rule panel docked on the right like Shapr3D
 - [x] Shapr3D single-key tool shortcuts (L A I R C G T E F H V W M S, Ctrl+U/B/I)
 - [ ] Rectangle click-click option
-- [ ] Number keypad with units and math
+- [x] Number keypad (iPad) with + − × ÷, brackets and units; math also works when typing on a keyboard (e.g. 20+5, 2cm, 1in)
 - [ ] Split Body, Offset Face, Fill, Replace Face, Wrap & Emboss, Thread, Slot, Polygon, Text

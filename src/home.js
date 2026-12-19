@@ -201,6 +201,8 @@
     [...shapes, ...lines].forEach((o) => removeFromScene(o));
     undoStack.length = 0;
     redoStack.length = 0;
+    hist = [];
+    histPos = -1;
     if (typeof hideArrow === "function") hideArrow();
     if (typeof hideLinePanel === "function") hideLinePanel();
     objCounter = 0;
@@ -285,10 +287,61 @@
 
   // ------------------------------------------------------------ current project
   let cur = null; // {id, name, created}
+  // Every settled change is kept as a step in the saved project, so after a swipe-out or refresh
+  // "Continue" brings back the steps too and Undo keeps working.
+  let hist = [],
+    histPos = -1,
+    applying = false;
+  const HMAX = 40,
+    HCHARS = 12e6;
+  function snapStep() {
+    if (applying || !hasWork()) return;
+    let j;
+    try {
+      j = JSON.stringify(Object.assign(serialize(), { cam: null }));
+    } catch (e) {
+      return;
+    }
+    if (hist[histPos] === j) return;
+    hist = hist.slice(0, histPos + 1);
+    hist.push(j);
+    let tot = hist.reduce((a, x) => a + x.length, 0);
+    while (hist.length > 1 && (hist.length > HMAX || tot > HCHARS)) tot -= hist.shift().length;
+    histPos = hist.length - 1;
+  }
+  function applyStep(i) {
+    const data = JSON.parse(hist[i]);
+    applying = true;
+    try {
+      [...shapes, ...lines].forEach((o) => removeFromScene(o));
+      if (typeof hideArrow === "function") hideArrow();
+      (data.objs || []).forEach((r) => {
+        try {
+          restore1(r);
+        } catch (e) {}
+      });
+      refreshList();
+      histPos = i;
+    } finally {
+      applying = false;
+    }
+  }
+  // rebuild Undo/Redo from the saved steps after opening a project
+  function stepsToUndo(rec) {
+    hist = Array.isArray(rec.hist) && rec.hist.length ? rec.hist.slice() : [];
+    histPos = hist.length - 1;
+    if (!hist.length) return snapStep();
+    for (let i = 1; i < hist.length; i++) {
+      const a = i - 1,
+        b = i;
+      undoStack.push({ undo: () => applyStep(a), redo: () => applyStep(b), saved: true });
+    }
+  }
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   async function save(quiet) {
     if (!cur) return false;
-    const rec = { id: cur.id, name: cur.name, created: cur.created, updated: Date.now(), thumb: thumb(), data: serialize() };
+    snapStep();
+    const rec = { id: cur.id, name: cur.name, created: cur.created, updated: Date.now(), thumb: thumb(), data: serialize(), hist: hist.slice() };
     try {
       await dbPut(rec);
       try {
@@ -326,6 +379,7 @@
       await save(true);
     }
     load(rec.data);
+    stepsToUndo(rec);
     cur = { id: rec.id, name: rec.name, created: rec.created };
     try {
       localStorage.setItem("bubble3d.last", rec.id);
@@ -635,7 +689,13 @@
     try {
       ensureCur();
       if (!cur) return;
-      localStorage.setItem(RESCUE, JSON.stringify({ id: cur.id, name: cur.name, created: cur.created, t: Date.now(), data: serialize() }));
+      snapStep();
+      const base = { id: cur.id, name: cur.name, created: cur.created, t: Date.now(), data: serialize() };
+      try {
+        localStorage.setItem(RESCUE, JSON.stringify(Object.assign({ hist: hist.slice(-15) }, base)));
+      } catch (e1) {
+        localStorage.setItem(RESCUE, JSON.stringify(base)); // too big with steps: keep at least the model
+      }
     } catch (e) {
       /* too big for localStorage: the IndexedDB save below still runs */
     }
@@ -684,7 +744,7 @@
     try {
       const old = await dbGet(r.id);
       if (!old || (old.updated || 0) < r.t - 500) {
-        await dbPut({ id: r.id, name: r.name, created: r.created, updated: r.t, thumb: old ? old.thumb : "", data: r.data });
+        await dbPut({ id: r.id, name: r.name, created: r.created, updated: r.t, thumb: old ? old.thumb : "", data: r.data, hist: r.hist || (old && old.hist) || [] });
         window.cadRecovered = r.name;
       }
       localStorage.removeItem(RESCUE);

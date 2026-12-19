@@ -1,7 +1,7 @@
 // Move / Rotate, the Shapr3D way.
 // Pick Move (or Rotate) and tap a body. Handles appear OUTSIDE the body:
 //  - three arrows (red X, green Y, blue Z): drag to slide along that direction
-//  - three curved handles: drag to turn around that direction (snaps every 15°, so 90° and 180° are easy)
+//  - three curved handles: drag to turn freely around that direction (a light pull at 90° and 180°)
 //  - the small box in the middle: drag to move the whole thing freely
 // While dragging, the distance or angle shows; after letting go you can type an exact value.
 // Tap empty space or press Enter when done, Esc puts it back. Exact solids stay exact.
@@ -246,7 +246,11 @@
         if (!p) return;
         let a = angleOn(p, drag.c, AX[H.axis]) - drag.a0;
         a = Math.atan2(Math.sin(a), Math.cos(a));
-        k = { kind: "rot", axis: H.axis, ang: Math.round(a / ASTEP) * ASTEP };
+        // free turn (whole degrees), with a light pull to 0, 90 and 180 so square turns are still easy
+        let deg = Math.round((a * 180) / Math.PI);
+        const near = Math.round(deg / 90) * 90;
+        if (Math.abs(deg - near) <= 3) deg = near;
+        k = { kind: "rot", axis: H.axis, ang: (deg * Math.PI) / 180 };
       } else {
         const p = planeHit(e, drag.c, drag.n);
         if (!p || !drag.h0) return;

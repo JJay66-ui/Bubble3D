@@ -221,3 +221,16 @@ body {
   font: 12px var(--font) !important;
   box-shadow: var(--shadow);
 }
+
+/* No text highlighting from long-press, double-tap or a select-all on iPad: only typing boxes can be selected */
+html, body, body * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input, textarea, [contenteditable="true"], [contenteditable=""] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

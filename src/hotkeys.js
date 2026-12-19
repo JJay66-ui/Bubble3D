@@ -19,3 +19,19 @@
     if (typeof hint !== "undefined" && hint) hint.textContent = (t[0].toUpperCase() + t.slice(1)) + " (" + (e.ctrlKey || e.metaKey ? "Ctrl+" : "") + k.toUpperCase() + ")";
   });
 })();
+
+// Never highlight the page: Ctrl/Cmd+A outside a typing box selects nothing, and any stray highlight clears on the next touch
+(function () {
+  const typing = (t) => t && (/^(input|textarea|select)$/i.test(t.tagName) || t.isContentEditable);
+  addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && (e.key === "a" || e.key === "A") && !typing(e.target)) e.preventDefault();
+  }, true);
+  document.addEventListener("selectstart", (e) => {
+    if (!typing(e.target)) e.preventDefault();
+  });
+  addEventListener("pointerdown", (e) => {
+    if (typing(e.target)) return;
+    const s = getSelection && getSelection();
+    if (s && s.rangeCount && !s.isCollapsed) s.removeAllRanges();
+  }, true);
+})();

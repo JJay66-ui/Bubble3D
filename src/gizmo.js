@@ -49,15 +49,17 @@
     handles.push(ar);
   });
   const rings = {};
+  // a short arc in the middle of the quarter, away from the arrows (like Shapr3D); its tube stays
+  // thin whatever the size, so the geometry is rebuilt for the current radius
+  function arcGeo(R, tube) {
+    const g = new THREE.TorusGeometry(R, tube, 8, 40, Math.PI / 4);
+    g.rotateZ(Math.PI / 8);
+    return g;
+  }
   ["x", "y", "z"].forEach((a) => {
     const mat = new THREE.MeshBasicMaterial({ color: COL[a], depthTest: false, transparent: true, opacity: 0.95, toneMapped: false });
-    // a short arc in the middle of the quarter, away from the arrows (like Shapr3D)
-    const ag = new THREE.TorusGeometry(1, 0.025, 8, 32, Math.PI / 4);
-    ag.rotateZ(Math.PI / 8);
-    const gg = new THREE.TorusGeometry(1, 0.12, 6, 16, Math.PI / 4);
-    gg.rotateZ(Math.PI / 8);
-    const arc = new THREE.Mesh(ag, mat);
-    const grab = new THREE.Mesh(gg, new THREE.MeshBasicMaterial({ visible: false }));
+    const arc = new THREE.Mesh(arcGeo(1, 0.03), mat);
+    const grab = new THREE.Mesh(arcGeo(1, 0.15), new THREE.MeshBasicMaterial({ visible: false }));
     const r = new THREE.Group();
     r.add(arc, grab);
     // the torus lies in XY (turns about Z); point it at each axis
@@ -87,7 +89,7 @@
   // value box (distance or angle)
   const box = document.createElement("div");
   box.className = "cadcard";
-  box.style.cssText = "position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:33;display:none;align-items:center;gap:6px;padding:6px 8px;font:13px -apple-system,sans-serif";
+  box.style.cssText = "position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:33;display:none;align-items:center;gap:6px;padding:6px 8px;font:13px -apple-system,sans-serif";
   const inp = document.createElement("input");
   inp.inputMode = "decimal";
   inp.style.cssText = "width:70px;padding:4px 6px;font-size:14px;text-align:center";
@@ -122,11 +124,18 @@
       arrows[a].position.copy(AX[a]).multiplyScalar(h[a] + 0.25 * sc);
       arrows[a].scale.setScalar(sc);
     });
-    const R = Math.max(h.length() + 0.35 * sc, 1.2 * sc);
-    ["x", "y", "z"].forEach((a) => {
-      rings[a].scale.setScalar(R);
-      rings[a].children.forEach((ch) => (ch.geometry.parameters ? 0 : 0));
-    });
+    const R = Math.max(Math.max(h.x, h.y, h.z) * 1.15 + 0.3 * sc, 1.1 * sc);
+    if (!S.R || Math.abs(S.R - R) / R > 0.04 || Math.abs((S.sc || 0) - sc) / sc > 0.04) {
+      S.R = R;
+      S.sc = sc;
+      ["x", "y", "z"].forEach((a) => {
+        const [arc, grab] = rings[a].children;
+        arc.geometry.dispose();
+        grab.geometry.dispose();
+        arc.geometry = arcGeo(R, 0.03 * sc);
+        grab.geometry = arcGeo(R, 0.16 * sc);
+      });
+    }
     cube.scale.setScalar(sc);
     outline.box.copy(b);
     giz.visible = outline.visible = true;
@@ -134,6 +143,8 @@
   }
   function pick(m) {
     finish();
+    if (window.cadClearSel) window.cadClearSel(); // no leftover face selection or see-through body
+    if (typeof hideArrow === "function") hideArrow();
     S = { m, p0: m.position.clone(), q0: m.quaternion.clone() };
     place();
     box.style.display = "flex";

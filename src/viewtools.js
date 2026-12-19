@@ -585,7 +585,9 @@
       const h = raycaster.intersectObjects(bodies(), false)[0];
       if (!h) return;
       applyMat(h.object);
-      return ok("Look applied.");
+      // one body per pick: go straight back to Select so later taps never repaint anything
+      setTimeout(() => chooseTool("select"), 0);
+      return ok("Look applied. Back to Select (pick 🎨 Material again to paint another).");
     }
   }
 

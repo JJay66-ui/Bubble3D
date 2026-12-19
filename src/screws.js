@@ -433,8 +433,15 @@
     box.style.display = "block";
     open.classList.add("active");
   }
-  function place(point, n) {
+  function place(point, n, host) {
     const s = make(point, n);
+    // the screw takes the color of the part it goes into (on the plate it stays steel)
+    if (host && host.material && host.material.color) {
+      s.material.color.copy(host.material.color);
+      s.material.metalness = 0.15;
+      s.material.roughness = 0.5;
+      s.material.userData.lin = true; // already in the right color space
+    }
     perform({
       redo() {
         addToScene(s);
@@ -522,7 +529,7 @@
     if (hit) {
       const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize() : new V3(0, 1, 0);
       if (n.dot(raycaster.ray.direction) > 0) n.negate();
-      return { point: hit.point.clone(), n };
+      return { point: hit.point.clone(), n, host: hit.object };
     }
     const g = typeof ground !== "undefined" ? raycaster.intersectObject(ground)[0] : null;
     if (g) return { point: g.point.clone(), n: new V3(0, 1, 0) };
@@ -578,7 +585,7 @@
           swallowUp = true;
           const sp = surfacePoint(e, null);
           if (!sp) return say("Tap on the grid or an object's surface.", false);
-          place(sp.point, sp.n);
+          place(sp.point, sp.n, sp.host);
           return;
         }
         if (drawing() || box.style.display === "none" && !shapes.some((x) => x.userData.screw)) return;

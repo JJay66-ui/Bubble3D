@@ -1391,6 +1391,14 @@
       tint([o2], true);
     });
   }, 300);
+  // dragging a line's end dot off level/upright drops that line's automatic rule
+  window.cadDropAutoRules = function (line) {
+    for (let i = CONS.length - 1; i >= 0; i--)
+      if (CONS[i].auto && CONS[i].k1 === line) {
+        CONS.splice(i, 1);
+        tint([line], false);
+      }
+  };
   // keep locked rules true after the user moves things
   function resolveAll() {
     if (!CONS.length) return;

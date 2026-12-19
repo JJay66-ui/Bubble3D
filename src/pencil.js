@@ -18,7 +18,8 @@
   } catch (e) {}
   const fingers = new Map();
   let nav = null,
-    tap2 = null;
+    tap2 = null,
+    tap1 = null;
 
   function pair() {
     const [a, b] = [...fingers.values()];
@@ -45,11 +46,13 @@
         } catch (err) {}
         if (window.cadToast) window.cadToast("Pencil mode: the Pencil draws, fingers move the view.", true);
       }
-      if (!penSeen || e.pointerType !== "touch" || e.target !== el) return;
+      if (e.pointerType !== "touch" || e.target !== el) return;
+      // In Select (Pencil or not): a finger drag always spins the view, a quick tap still picks
+      const selectTap = tool === "select" || tool === "move" || tool === "rotate";
+      if (!penSeen && !selectTap) return; // no Pencil yet: fingers draw like before
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 2) tap2 = { t: performance.now(), moved: false };
-      // In Select a single finger keeps its normal behaviour (tap to pick, drag empty space to spin)
-      if (tool === "select" && fingers.size === 1) return;
+      if (selectTap && fingers.size === 1) tap1 = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
       e.stopImmediatePropagation();
       e.preventDefault();
       try {
@@ -62,9 +65,10 @@
   addEventListener(
     "pointermove",
     (e) => {
-      if (!penSeen || e.pointerType !== "touch" || !fingers.has(e.pointerId)) return;
+      if (e.pointerType !== "touch" || !fingers.has(e.pointerId)) return;
       const f = fingers.get(e.pointerId);
       if (Math.hypot(e.clientX - f.x, e.clientY - f.y) > 6 && tap2) tap2.moved = true;
+      if (tap1 && Math.hypot(e.clientX - tap1.x, e.clientY - tap1.y) > 8) tap1.moved = true;
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (!nav) return;
       e.stopImmediatePropagation();
@@ -86,6 +90,21 @@
   const up = (e) => {
     if (!fingers.has(e.pointerId)) return;
     fingers.delete(e.pointerId);
+    // a quick still tap in Select / Move: pass it on as a normal tap so it picks things
+    if (tap1 && fingers.size === 0 && !tap2) {
+      const t = tap1;
+      tap1 = null;
+      if (!t.moved && performance.now() - t.t < 400) {
+        e.stopImmediatePropagation();
+        nav = null;
+        const ev = (type, b) => el.dispatchEvent(new PointerEvent(type, { pointerId: 7777, pointerType: "mouse", clientX: t.x, clientY: t.y, bubbles: true, cancelable: true, isPrimary: true, button: 0, buttons: b }));
+        ev("pointerdown", 1);
+        ev("pointerup", 0);
+        el.dispatchEvent(new MouseEvent("click", { clientX: t.x, clientY: t.y, bubbles: true }));
+        return;
+      }
+    }
+    if (fingers.size === 0) tap1 = null;
     if (tap2 && fingers.size === 0) {
       if (!tap2.moved && performance.now() - tap2.t < 300 && typeof undo === "function") {
         undo();

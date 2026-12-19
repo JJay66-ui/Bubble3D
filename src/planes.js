@@ -24,11 +24,11 @@
     const g = new THREE.Group();
     const face = new THREE.Mesh(
       new THREE.PlaneGeometry(S, S),
-      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false })
     );
     const rim = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.PlaneGeometry(S, S)),
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.45 })
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.25 })
     );
     face.raycast = rim.raycast = noPick; // never in the way of other picking
     g.add(face, rim);
@@ -201,7 +201,7 @@
       if (DRAWS(tool) && !DRAWS(was)) sketchOnSelectedFace();
     }
     const on = SKETCH(tool) && !inStandardView();
-    origin.forEach((g) => (g.visible = on));
+    origin.forEach((g) => (g.visible = on && !FP.get())); // sketching on a face: no big plane squares in the way
     if (!on) glow.visible = false;
     if (FP.get() && !SKETCH(tool)) {
       FP.clear();

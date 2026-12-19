@@ -114,3 +114,36 @@
     if (G && (!G.A.parent || !G.B.parent || tool !== "select")) close();
   })();
 })();
+
+// Extra buttons on the picked-line card: remove the extra piece that sticks out (Trim), or delete the line.
+(function () {
+  const lp = document.getElementById("linepanel");
+  const cons = document.getElementById("cons");
+  if (!lp || !cons) return;
+  const mk = (txt, fn) => {
+    const b = document.createElement("button");
+    b.textContent = txt;
+    b.onclick = (e) => {
+      e.stopPropagation();
+      fn();
+    };
+    cons.appendChild(b);
+    return b;
+  };
+  mk("Trim extra piece", () => {
+    chooseTool("trim");
+    hint.textContent = "Tap the piece that sticks out past the corner to remove it.";
+  });
+  mk("Delete line", () => {
+    const l = typeof selLine !== "undefined" ? selLine : null;
+    if (!l) return;
+    perform({
+      redo() {
+        removeFromScene(l);
+      },
+      undo() {
+        addToScene(l);
+      }
+    });
+  });
+})();

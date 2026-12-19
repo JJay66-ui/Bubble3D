@@ -128,7 +128,18 @@
       if (dir.length() < 1e-6) return;
       p = fixed.clone().add(dir.normalize().multiplyScalar(lineLen(l)));
       p.y = 0.02;
-    } else if (p.distanceTo(fixed) < 0.2) return;
+    } else {
+      // snap onto other line ends, corners and midpoints (closes a shape)
+      const P = l.userData.plane;
+      if (window.cadSnapAt && (!P || (P.axis === "y" && Math.abs(P.d) < 1e-6))) {
+        l.userData._dragging = true;
+        const sn = window.cadSnapAt(e, new THREE.Vector3(gp.x, 0, gp.z), "y", 0, true);
+        l.userData._dragging = false;
+        if (sn) p = new THREE.Vector3(sn.x, 0.02, sn.z);
+        else p = new THREE.Vector3(Math.round(gp.x * 20) / 20, 0.02, Math.round(gp.z * 20) / 20);
+      }
+      if (p.distanceTo(fixed) < 0.05) return;
+    }
     if (drag.end === "a") setLineEnds(l, p, fixed);
     else setLineEnds(l, fixed, p);
     ll.value = Math.round(toDisplay(lineLen(l)) * 100) / 100;
@@ -136,6 +147,13 @@
   }
   function endDrag() {
     const d = drag;
+    {
+      const l = d.line,
+        A = l.userData.a,
+        B = l.userData.b;
+      const level = Math.abs(A.z - B.z) < 1e-4 || Math.abs(A.x - B.x) < 1e-4;
+      if (!level && window.cadDropAutoRules) window.cadDropAutoRules(l);
+    }
     drag = null;
     hideMeasure();
     const l = d.line,

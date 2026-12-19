@@ -33,7 +33,7 @@
     const onPlane = (P) => (P ? P.axis === axis && near(P.d, d) : axis === "y" && near(d, 0));
     scene.children.forEach((o) => {
       const u = o.userData;
-      if (!u || o.visible === false) return;
+      if (!u || o.visible === false || u._dragging) return;
       if (u.isLine && u.a && u.b && onPlane(u.plane)) {
         const a = new V3().copy(u.a),
           b = new V3().copy(u.b);
@@ -156,8 +156,8 @@
   let anchor = null; // where the current stroke started
   addEventListener("pointerdown", () => (anchor = null), true);
   const busy = () => typeof tool !== "undefined" && DRAWING.has(tool);
-  window.cadSnapAt = function (e, raw, axis, d) {
-    if (!busy()) return null;
+  window.cadSnapAt = function (e, raw, axis, d, force) {
+    if (!busy() && !force) return null;
     const p = snapAt(e, raw, axis, d, e.buttons ? anchor : null);
     if (e.type === "pointerdown") anchor = (p || raw).clone();
     return p;

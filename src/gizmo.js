@@ -60,8 +60,10 @@
     const mat = new THREE.MeshBasicMaterial({ color: COL[a], depthTest: false, transparent: true, opacity: 0.95, toneMapped: false });
     const arc = new THREE.Mesh(arcGeo(1, 0.03), mat);
     const grab = new THREE.Mesh(arcGeo(1, 0.15), new THREE.MeshBasicMaterial({ visible: false }));
+    const tipA = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 18), mat);
+    const tipB = new THREE.Mesh(new THREE.ConeGeometry(1, 1, 18), mat);
     const r = new THREE.Group();
-    r.add(arc, grab);
+    r.add(arc, grab, tipA, tipB);
     // the torus lies in XY (turns about Z); point it at each axis
     if (a === "x") r.rotation.y = Math.PI / 2;
     if (a === "y") r.rotation.x = -Math.PI / 2;
@@ -103,7 +105,22 @@
   const lab = document.createElement("span");
   lab.textContent = "Move";
   lab.style.cssText = "font-weight:600;padding:0 4px";
-  box.append(lab, inp, unitL, xB);
+  const cB = document.createElement("button");
+  cB.textContent = "Center";
+  cB.title = "Move it to the middle of the plate";
+  cB.style.cssText = "height:30px;padding:0 10px;border:none;border-radius:9px;background:rgba(255,255,255,.12);color:#fff;font-size:13px";
+  ["pointerdown", "click"].forEach((ev) => cB.addEventListener(ev, (e) => e.stopPropagation()));
+  cB.onclick = () => {
+    if (!S) return;
+    const b = bboxOf(S.m),
+      c = b.getCenter(new V3());
+    // middle of the plate, sitting on the floor
+    S.m.position.add(new V3(-c.x, -b.min.y, -c.z));
+    S.m.updateMatrixWorld(true);
+    place();
+    hint.textContent = "Centered on the plate.";
+  };
+  box.append(lab, inp, unitL, cB, xB);
   document.body.appendChild(box);
   ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
 
@@ -129,13 +146,30 @@
       S.R = R;
       S.sc = sc;
       ["x", "y", "z"].forEach((a) => {
-        const [arc, grab] = rings[a].children;
+        const [arc, grab, tipA, tipB] = rings[a].children;
         arc.geometry.dispose();
         grab.geometry.dispose();
         arc.geometry = arcGeo(R, 0.03 * sc);
         grab.geometry = arcGeo(R, 0.16 * sc);
+        // little arrowheads on both ends, pointing along the turn (shows it spins both ways)
+        [
+          [tipA, Math.PI / 8, -1],
+          [tipB, (3 * Math.PI) / 8, 1]
+        ].forEach(([t, th, dir]) => {
+          t.scale.set(0.1 * sc, 0.26 * sc, 0.1 * sc);
+          t.position.set(Math.cos(th) * R, Math.sin(th) * R, 0);
+          const tangent = new V3(-Math.sin(th), Math.cos(th), 0).multiplyScalar(dir);
+          t.quaternion.setFromUnitVectors(new V3(0, 1, 0), tangent);
+          t.position.addScaledVector(tangent, 0.1 * sc);
+        });
       });
     }
+    const view = camera.position.clone().sub(c).normalize();
+    ["x", "y", "z"].forEach((a) => {
+      const d = Math.abs(view.dot(AX[a]));
+      arrows[a].visible = d < 0.97; // pointing at you: can't drag it, so hide it
+      rings[a].visible = d > 0.25; // seen edge-on: it would just be a stray line
+    });
     cube.scale.setScalar(sc);
     outline.box.copy(b);
     giz.visible = outline.visible = true;

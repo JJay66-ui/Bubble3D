@@ -650,10 +650,10 @@
   host.addEventListener("pointercancel", finish(false), true);
 
   // ---------- Grid on the sketch surface, cube spin, leaving a view ----------
-  const grid = new THREE.GridHelper(40, 40, 0x7c8aa8, 0x3f485c);
+  const grid = new THREE.GridHelper(14, 28, 0x6b7894, 0x39414f);
   grid.material.transparent = true;
-  grid.material.opacity = 0.55;
-  grid.material.depthTest = false;
+  grid.material.opacity = 0.18;
+  grid.material.depthTest = true; // stays behind the body instead of covering it
   grid.renderOrder = 4;
   grid.visible = false;
   scene.add(grid);

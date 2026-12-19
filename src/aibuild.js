@@ -24,6 +24,10 @@
   #aiPanel button{border:none;border-radius:10px;padding:9px 12px;font-size:14px;background:#2a2f3a;color:#e8ecf2;cursor:pointer}
   #aiPanel button.go{background:#3b8bff;color:#fff;flex:1}
   #aiPanel button.mic.on{background:#e5484d;color:#fff}
+  #aiPics{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  #aiPics div{position:relative;width:56px;height:56px;border-radius:8px;background:#000 center/cover;border:1px solid #3a404c}
+  #aiPics b{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:10px;background:#e5484d;color:#fff;
+    font-size:12px;line-height:20px;text-align:center;cursor:pointer}
   #aiLog{max-height:150px;overflow:auto;margin-top:8px;font-size:13px;color:#aab3c2;white-space:pre-wrap}
   #aiLog b{color:#e8ecf2}
   `;
@@ -36,7 +40,8 @@
   panel.id = "aiPanel";
   panel.innerHTML = `<h4><span>✨ AI builder</span><button id="aiX" style="padding:4px 9px">✕</button></h4>
     <textarea id="aiTxt" placeholder="What should I build? e.g. A stand for a Switch Lite with 6 game slots on the side and finger notches"></textarea>
-    <div class="row"><button class="mic" id="aiMic" title="Talk">🎤</button><button class="go" id="aiGo">Build</button><button id="aiNew" title="Start a new design">New</button></div>
+    <div id="aiPics"></div>
+    <div class="row"><button id="aiCam" title="Add a photo">📷</button><button class="mic" id="aiMic" title="Talk">🎤</button><button class="go" id="aiGo">Build</button><button id="aiNew" title="Start a new design">New</button></div>
     <div id="aiLog"></div>`;
   document.body.appendChild(btn);
   document.body.appendChild(panel);
@@ -69,6 +74,62 @@
     log("New design. What should I build?");
   };
   $("aiGo").onclick = () => run();
+
+  // photos: take one with the camera or pick from the library; shrunk so they upload fast
+  let pics = [];
+  function drawPics() {
+    $("aiPics").innerHTML = "";
+    pics.forEach((p, i) => {
+      const d = document.createElement("div");
+      d.style.backgroundImage = "url(data:" + p.mime + ";base64," + p.data + ")";
+      const x = document.createElement("b");
+      x.textContent = "✕";
+      x.onclick = (e) => {
+        e.stopPropagation();
+        pics.splice(i, 1);
+        drawPics();
+      };
+      d.appendChild(x);
+      $("aiPics").appendChild(d);
+    });
+  }
+  function shrink(file) {
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const M = 1280,
+          k = Math.min(1, M / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok({ mime: "image/jpeg", data: c.toDataURL("image/jpeg", 0.82).split(",")[1] });
+      };
+      img.onerror = () => bad(new Error("couldn't read that photo"));
+      img.src = url;
+    });
+  }
+  $("aiCam").onclick = () => {
+    if (pics.length >= 4) return log("Up to 4 photos at a time. Remove one first (tap its ✕).");
+    const f = document.createElement("input");
+    f.type = "file";
+    f.accept = "image/*";
+    f.multiple = true;
+    f.onchange = async () => {
+      for (const file of [...(f.files || [])].slice(0, 4 - pics.length)) {
+        try {
+          pics.push(await shrink(file));
+        } catch (e) {
+          log("⚠️ " + esc(e.message));
+        }
+      }
+      drawPics();
+      if (!$("aiTxt").value) $("aiTxt").placeholder = "Say what to make from the photo, and one real size if you know it (e.g. it's 80 mm tall)";
+    };
+    f.click();
+  };
   $("aiTxt").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -230,18 +291,18 @@
 
   // ---------- talk to the AI ----------
   async function run() {
-    const text = $("aiTxt").value.trim();
+    const text = $("aiTxt").value.trim() || (pics.length ? "Build this." : "");
     if (!text || busy) return;
     if (!window.cadKernelReady) return log("⚠️ The CAD engine is still loading. Try again in a moment.");
     busy = true;
     setGo();
-    log("<b>You:</b> " + esc(text));
+    log("<b>You:</b> " + esc(text) + (pics.length ? " 📷×" + pics.length : ""));
     $("aiTxt").value = "";
     try {
       const r = await fetch("/api/ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: text, current: lastSpec, history })
+        body: JSON.stringify({ prompt: text, current: lastSpec, history, images: pics })
       });
       const j = await r.json().catch(() => ({ error: "The AI didn't answer (is the site deployed with the api folder?)." }));
       if (j.error === "nokey") {
@@ -253,7 +314,17 @@
         return;
       }
       const spec = j.spec;
+      if (spec && spec.ask && !(spec.bodies || []).length) {
+        // the AI needs more before it can build: keep the photos, show what it wants
+        history.push({ role: "user", text }, { role: "model", text: spec.ask });
+        history = history.slice(-6);
+        log("<b>AI:</b> 📷 " + esc(spec.ask));
+        $("aiTxt").placeholder = "Add the photo or size it asked for, then tap Build";
+        return;
+      }
       const made = build(spec);
+      pics = [];
+      drawPics();
       const old = lastBodies.filter((m) => shapes.includes(m));
       const prevSpec = lastSpec,
         prevBodies = lastBodies;

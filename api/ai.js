@@ -43,7 +43,15 @@ Rules:
   If you don't know a size, guess sensibly and say so in "note".
 - The user's own measurements always win over your guesses.
 - If you get the current design, change it as asked and return the WHOLE updated design, keeping everything else the same.
-- Keep it under about 60 parts.`;
+- Keep it under about 60 parts.
+
+Photos: the user may send photos of a real object to copy or to build something around (a holder, case, mount).
+- A photo can't show true size. Use any measurement the user gives; otherwise judge size from known objects in the photo
+  (a hand, a coin, a credit card 85.6 x 54 mm, a phone) and say in "note" which sizes you guessed.
+- If you really can't build it yet (you can't see an important side, or there is nothing to judge size from), don't guess:
+  reply with ONLY {"ask": "short, friendly request"} saying exactly what you need, e.g.
+  {"ask": "Can you take one straight from the top, and tell me how tall it is in mm?"}
+  Ask for at most two things at a time. Use "ask" only when you need it; a decent first try is better than many questions.`;
 
 async function callGemini(key, model, contents) {
   const r = await fetch(
@@ -97,13 +105,16 @@ module.exports = async function handler(req, res) {
       body = {};
     }
   }
-  const prompt = String((body && body.prompt) || "").slice(0, 2000);
+  const prompt = String((body && body.prompt) || "").slice(0, 2000) || (Array.isArray(body && body.images) && body.images.length ? "Build this." : "");
   if (!prompt.trim()) {
     res.status(400).json({ error: "Say what to build." });
     return;
   }
   const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
   const current = body.current ? JSON.stringify(body.current).slice(0, 30000) : null;
+  const images = (Array.isArray(body.images) ? body.images : [])
+    .slice(0, 4)
+    .filter((im) => im && /^image\/(jpeg|png|webp)$/.test(im.mime) && typeof im.data === "string" && im.data.length < 1500000);
 
   const contents = [];
   history.forEach((h) => {
@@ -111,7 +122,9 @@ module.exports = async function handler(req, res) {
   });
   contents.push({
     role: "user",
-    parts: [{ text: (current ? "Current design:\n" + current + "\n\nChange request: " : "Request: ") + prompt }]
+    parts: images
+      .map((im) => ({ inlineData: { mimeType: im.mime, data: im.data } }))
+      .concat([{ text: (images.length ? "(" + images.length + " photo(s) attached.) " : "") + (current ? "Current design:\n" + current + "\n\nChange request: " : "Request: ") + prompt }])
   });
 
   let model = process.env.GEMINI_MODEL || "gemini-flash-latest";

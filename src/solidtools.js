@@ -849,13 +849,25 @@
     const o = outlineOf(m);
     return o ? o.P : null;
   };
+  window.cadFlatInfo = (m) => flatInfo(m);
   const flatShape = (k, m) => (m.userData.kface ? m.userData.kface.s : k.makeFace(wireK(k, pts3(outlineOf(m)))));
   function flatUnion(list) {
     const Ps = list.map(flatInfo);
     if (Ps.some((q) => !q) || Ps.some((q) => q.axis !== Ps[0].axis || Math.abs(q.d - Ps[0].d) > 0.03)) return null;
     const k = KR();
-    let f = flatShape(k, list[0]);
-    for (let i = 1; i < list.length; i++) f = k.fuse(f, flatShape(k, list[i]));
+    const onPlane = (m, P) => {
+      let fc = flatShape(k, m);
+      const dd = Ps[0].d - P.d; // drawn at a slightly different height: line it up exactly
+      if (Math.abs(dd) > 1e-9) {
+        const v = new THREE.Vector3();
+        v[Ps[0].axis] = dd;
+        const o = kv(v);
+        fc = k.translate(fc, o.x, o.y, o.z);
+      }
+      return fc;
+    };
+    let f = onPlane(list[0], Ps[0]);
+    for (let i = 1; i < list.length; i++) f = k.fuse(f, onPlane(list[i], Ps[i]));
     try {
       f = k.unifySameDomain(f);
     } catch (e) {}
@@ -912,6 +924,28 @@
     return out;
   }
   // Highlighted bodies + tapping Union / Subtract / Intersect = it just happens.
+  // several bodies at once (Union / Intersect)
+  let many = [],
+    manyBtn = document.createElement("button");
+  function runMany() {
+    if (many.length < 2) return;
+    const list = many.slice(),
+      kind = tool;
+    list.forEach((m) => mark(m, false));
+    many = [];
+    manyBtn.style.display = "none";
+    try {
+      if (kind === "union" && flatUnion(list)) return;
+      let cur = list[0];
+      for (let i = 1; i < list.length; i++) cur = doBool(kind, cur, list[i])[0];
+      ok((kind === "union" ? "Joined " : "Kept the overlap of ") + list.length + " bodies into one.");
+    } catch (err) {
+      toast((kind === "union" ? "Union" : "Intersect") + " failed: " + (err && err.message ? err.message : err));
+    }
+  }
+  addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && many.length >= 2 && (tool === "union" || tool === "intersect") && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) runMany();
+  });
   function autoBool(kind) {
     const sel = (window.cadSelObjs ? window.cadSelObjs() : []).filter((m) => bodies().includes(m));
     if (typeof selected !== "undefined" && selected && bodies().includes(selected) && !sel.includes(selected)) sel.push(selected);
@@ -1154,7 +1188,15 @@
       stat("Tap a rod. For Internal, push a cylinder into a body first, then tap that cylinder.");
     } else if (t === "union" || t === "subtract" || t === "intersect") {
       if (t === "subtract") bar.append(toggle(["Keep the cutter", "Use up the cutter"], () => !opt.keepCut, (v) => (opt.keepCut = !v)));
-      stat(t === "subtract" ? "Tap the body to cut into, then tap the body that cuts." : "Tap the first body, then tap the second.");
+      if (t !== "subtract") {
+        many.forEach((m) => mark(m, false));
+        many = [];
+        manyBtn = btn(t === "union" ? "Join" : "Keep overlap", runMany);
+        manyBtn.style.display = "none";
+        manyBtn.style.background = "#2f8cff";
+        bar.append(manyBtn);
+      }
+      stat(t === "subtract" ? "Tap the body to cut into, then tap the body that cuts." : "Tap every shape to join (they can overlap or touch), then press Join.");
     } else if (t === "scale") {
       const sx = inp(opt.sx, 56),
         sy = inp(opt.sy, 56),
@@ -1292,7 +1334,22 @@
       mark(target, true);
       return say("Body picked. Choose the plane to split it with.");
     }
-    if (tool === "union" || tool === "subtract" || tool === "intersect") {
+    if (tool === "union" || tool === "intersect") {
+      const h = pickBody(e);
+      if (!h) return;
+      const i = many.indexOf(h.object);
+      if (i >= 0) {
+        many.splice(i, 1);
+        mark(h.object, false);
+      } else {
+        many.push(h.object);
+        mark(h.object, true);
+      }
+      manyBtn.textContent = (tool === "union" ? "Join " : "Keep overlap of ") + many.length;
+      manyBtn.style.display = many.length >= 2 ? "" : "none";
+      return say(many.length + " picked. Tap more, or press " + (tool === "union" ? "Join" : "Keep overlap") + " (or Enter). Tap one again to drop it.");
+    }
+    if (tool === "subtract") {
       const h = pickBody(e);
       if (!h) return;
       if (!prof) {

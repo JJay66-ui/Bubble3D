@@ -11,6 +11,7 @@
   const el = renderer.domElement;
   const r3 = (v) => Math.round(v * 1e3) / 1e3;
   const SKETCH = (t) => t === "line" || t === "rect" || t === "circle";
+  const DRAWS = (t) => SKETCH(t) || t === "slot" || t === "polygon" || t === "arc" || t === "ellipse" || t === "spline";
   const noPick = () => {};
   const inStandardView = () => {
     const v = window.cadSketchHost && window.cadSketchHost.view();
@@ -64,6 +65,18 @@
     const list = shapes.filter((s) => s.visible !== false && !s.userData.screw);
     const h = raycaster.intersectObjects(list, true).find((q) => q.face);
     if (h) {
+      // a flat sketch counts as the plane it lies on (never its paper-thin edge)
+      const fb = new THREE.Box3().setFromObject(h.object),
+        fs = fb.getSize(new V3());
+      const thin = ["y", "x", "z"].find((a) => fs[a] < 0.06);
+      if (thin) {
+        const top = raycaster.ray.direction[thin] < 0 ? fb.max[thin] : fb.min[thin];
+        const sign = raycaster.ray.direction[thin] < 0 ? 1 : -1;
+        if (thin === "y" && Math.abs(top) < 0.03) return null; // on the plate: the normal floor drawing
+        const at = h.point.clone();
+        at[thin] = top;
+        return { axis: thin, sign, d: r3(top), at, size: 4, label: NAMES[thin][sign > 0 ? 0 : 1] + " face" };
+      }
       const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
       for (const a of ["x", "y", "z"])
         if (Math.abs(n[a]) > 0.995) {
@@ -156,8 +169,37 @@
   });
   el.addEventListener("pointerleave", () => (glow.visible = false));
 
+  // Select a face, then pick a drawing tool: you sketch straight on that face, and the view
+  // turns to look at it (like Shapr3D's "Normal to Sketch").
+  let lastTool = null;
+  function sketchOnSelectedFace() {
+    const fs = window.cadSelFaces ? window.cadSelFaces() : [];
+    if (fs.length !== 1 || !fs[0].planar) return;
+    const f = fs[0];
+    const n = f.n.clone().normalize();
+    const c = f.c.clone();
+    const a = ["x", "y", "z"].find((k) => Math.abs(n[k]) > 0.995);
+    if (a) {
+      const sign = n[a] > 0 ? 1 : -1;
+      const label = NAMES[a][sign > 0 ? 0 : 1] + " face";
+      FP.set(a, sign, r3(c[a]), label);
+      chipText.textContent = "Sketching on the " + label.toLowerCase();
+      chip.style.display = "flex";
+    } else hint.textContent = "Draw on the tilted face: tap its corners (Line), or use Square / Circle on it.";
+    if (window.cadClearSel) window.cadClearSel(); // the face is now the sketch plane
+    // look straight at the face
+    if (window.camTarget) window.camTarget.copy(c);
+    pitch = Math.max(-1.5, Math.min(1.5, Math.asin(Math.max(-1, Math.min(1, n.y)))));
+    if (Math.abs(n.y) < 0.995) yaw = Math.atan2(n.x, n.z);
+    updateCamera();
+  }
   (function frame() {
     requestAnimationFrame(frame);
+    if (tool !== lastTool) {
+      const was = lastTool;
+      lastTool = tool;
+      if (DRAWS(tool) && !DRAWS(was)) sketchOnSelectedFace();
+    }
     const on = SKETCH(tool) && !inStandardView();
     origin.forEach((g) => (g.visible = on));
     if (!on) glow.visible = false;

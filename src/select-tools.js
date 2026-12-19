@@ -314,9 +314,10 @@
         new THREE.Mesh(
           g,
           new THREE.MeshBasicMaterial({
-            color: 0xffa500,
+            color: 0x34c77b,
             transparent: true,
-            opacity: 0.55,
+            opacity: 0.42,
+            toneMapped: false,
             side: THREE.DoubleSide,
             polygonOffset: true,
             polygonOffsetFactor: -2,
@@ -334,7 +335,7 @@
         if (len < 1e-6) continue;
         const m = new THREE.Mesh(
           new THREE.CylinderGeometry(0.07, 0.07, len, 6),
-          new THREE.MeshBasicMaterial({ color: 0xffb020, depthTest: false })
+          new THREE.MeshBasicMaterial({ color: 0x34c77b, depthTest: false, toneMapped: false })
         );
         m.renderOrder = 12;
         m.position.copy(a).add(b).multiplyScalar(0.5);
@@ -1015,6 +1016,7 @@
 
   window.cadTopo = topo;
   window.cadSelFaces = () => selFaces;
+  window.cadClearSel = () => clearSel();
   // every body that has something highlighted on it (whole object, a face, or an edge), in the order picked
   window.cadProfileFaces = profileFaces;
   window.cadSelObjs = () => {

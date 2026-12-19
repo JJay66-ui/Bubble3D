@@ -87,12 +87,21 @@
   // value box (distance or angle)
   const box = document.createElement("div");
   box.className = "cadcard";
-  box.style.cssText = "position:fixed;z-index:33;display:none;align-items:center;gap:6px;padding:5px 8px;transform:translate(14px,-50%);font:12px -apple-system,sans-serif";
+  box.style.cssText = "position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:33;display:none;align-items:center;gap:6px;padding:6px 8px;font:13px -apple-system,sans-serif";
   const inp = document.createElement("input");
   inp.inputMode = "decimal";
   inp.style.cssText = "width:70px;padding:4px 6px;font-size:14px;text-align:center";
   const unitL = document.createElement("span");
-  box.append(inp, unitL);
+  const xB = document.createElement("button");
+  xB.textContent = "✕";
+  xB.title = "Done";
+  xB.style.cssText = "width:30px;height:30px;border:none;border-radius:9px;background:rgba(255,255,255,.1);color:#fff;font-size:14px";
+  ["pointerdown", "click"].forEach((ev) => xB.addEventListener(ev, (e) => e.stopPropagation()));
+  xB.onclick = () => finish();
+  const lab = document.createElement("span");
+  lab.textContent = "Move";
+  lab.style.cssText = "font-weight:600;padding:0 4px";
+  box.append(lab, inp, unitL, xB);
   document.body.appendChild(box);
   ["pointerdown", "click", "keyup"].forEach((ev) => inp.addEventListener(ev, (e) => e.stopPropagation()));
 
@@ -127,6 +136,9 @@
     finish();
     S = { m, p0: m.position.clone(), q0: m.quaternion.clone() };
     place();
+    box.style.display = "flex";
+    inp.value = "";
+    unitL.textContent = "";
     hint.textContent = "Drag an arrow to slide, a curve to turn, or the middle box to move freely. Tap empty space when done.";
   }
   function setMat(h, hot) {
@@ -178,10 +190,7 @@
       inp.value = Math.round(toDisplay(k.kind === "move" ? k.d.dot(AX[k.axis]) : k.d.length()) * 100) / 100;
       unitL.textContent = UNITS[unitIndex].name;
     }
-    if (e) {
-      box.style.left = e.clientX + "px";
-      box.style.top = e.clientY - 34 + "px";
-    }
+
   }
 
   addEventListener(

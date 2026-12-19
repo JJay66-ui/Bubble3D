@@ -455,18 +455,18 @@
   const UPV = new THREE.Vector3(0, 1, 0);
   window.cadFaceArrows = true; // tells pushpull.js to hide its box-only side arrows
 
-  const shaftM = new THREE.MeshBasicMaterial({ color: 0xcfd6e3, depthTest: false });
+  const shaftM = new THREE.MeshBasicMaterial({ color: 0x3b8bff, depthTest: false, toneMapped: false });
   const farrow = new THREE.Group();
-  const fshaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10), shaftM);
+  const fshaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 12), shaftM);
   fshaft.position.y = 0.7; // outside only
   const fout = new THREE.Mesh(
-    new THREE.ConeGeometry(0.5, 0.9, 16),
-    new THREE.MeshBasicMaterial({ color: 0x3ddc84, depthTest: false })
+    new THREE.ConeGeometry(0.17, 0.48, 24),
+    new THREE.MeshBasicMaterial({ color: 0x3b8bff, depthTest: false, toneMapped: false })
   );
-  fout.position.y = 1.65;
+  fout.position.y = 1.64;
   const fin = new THREE.Mesh(
-    new THREE.ConeGeometry(0.5, 0.9, 16),
-    new THREE.MeshBasicMaterial({ color: 0x3ddc84, depthTest: false })
+    new THREE.ConeGeometry(0.17, 0.48, 24),
+    new THREE.MeshBasicMaterial({ color: 0x3b8bff, depthTest: false, toneMapped: false })
   );
   fin.position.y = -1.65;
   fin.rotation.x = Math.PI;
@@ -477,11 +477,11 @@
 
   // Second arrow on the far side of whatever is in the way: grab it to push exactly through
   const garrow = new THREE.Group();
-  const gshaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10), shaftM);
+  const gshaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.4, 12), shaftM);
   gshaft.position.y = 0.7;
   const ghead = new THREE.Mesh(
-    new THREE.ConeGeometry(0.5, 0.9, 16),
-    new THREE.MeshBasicMaterial({ color: 0x3ddc84, depthTest: false })
+    new THREE.ConeGeometry(0.17, 0.48, 24),
+    new THREE.MeshBasicMaterial({ color: 0x3b8bff, depthTest: false, toneMapped: false })
   );
   ghead.position.y = 0.0;
   ghead.rotation.x = Math.PI; // tip points down the group's -y, i.e. back toward the face
@@ -565,7 +565,7 @@
       const lo = new THREE.Box3().setFromObject(f.mesh).min.y;
       onPlate = lo < 0.02;
     }
-    fout.material.color.set(onPlate ? 0xff6b6b : 0x3ddc84);
+    fout.material.color.set(onPlate ? 0xff6b5e : 0x3b8bff);
     cur = { f, n: new THREE.Vector3(f.n.x, f.n.y, f.n.z).normalize(), c: f.c.clone() };
     farrow.position.copy(cur.c);
     farrow.quaternion.setFromUnitVectors(UPV, cur.n);
@@ -600,7 +600,7 @@
           oarrow.position.copy(cur.c).addScaledVector(inv, dist);
           oarrow.quaternion.setFromUnitVectors(UPV, inv);
           const oOnPlate = inv.y < -0.95 && new THREE.Box3().setFromObject(f.mesh).min.y < 0.02;
-          oarrow.children[1].material.color.set(oOnPlate ? 0xff6b6b : 0x3ddc84);
+          oarrow.children[1].material.color.set(oOnPlate ? 0xff6b5e : 0x3b8bff);
           oarrow.visible = true;
           cur.oppC = oarrow.position.clone();
         }

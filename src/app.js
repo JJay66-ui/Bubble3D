@@ -641,20 +641,20 @@ function makeLine(a, b) {
 let preview = null;
 const arrow = new THREE.Group();
 const shaft = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.18, 0.18, 1.6, 12),
-  new THREE.MeshBasicMaterial({ color: 0x3ddc84 })
+  new THREE.CylinderGeometry(0.05, 0.05, 1.6, 12),
+  new THREE.MeshBasicMaterial({ color: 0x3b8bff, toneMapped: false })
 );
 const head = new THREE.Mesh(
-  new THREE.ConeGeometry(0.55, 0.9, 16),
-  new THREE.MeshBasicMaterial({ color: 0x3ddc84 })
+  new THREE.ConeGeometry(0.2, 0.55, 24),
+  new THREE.MeshBasicMaterial({ color: 0x3b8bff, toneMapped: false })
 );
 const downHead = new THREE.Mesh(
-  new THREE.ConeGeometry(0.55, 0.9, 16),
-  new THREE.MeshBasicMaterial({ color: 0xff6b6b })
+  new THREE.ConeGeometry(0.2, 0.55, 24),
+  new THREE.MeshBasicMaterial({ color: 0xff6b5e, toneMapped: false })
 );
 shaft.position.y = 0.8;
-head.position.y = 2.05;
-downHead.position.y = -0.45;
+head.position.y = 1.87;
+downHead.position.y = -0.3;
 downHead.rotation.x = Math.PI;
 arrow.add(shaft, head, downHead);
 arrow.visible = false;
@@ -750,7 +750,7 @@ function setGlow(mesh) {
     glowBox = null;
   }
   if (!mesh) return;
-  glowBox = new THREE.BoxHelper(mesh, 0x3ddc84);
+  glowBox = new THREE.BoxHelper(mesh, 0x3b8bff);
   glowBox.material.linewidth = 2;
   scene.add(glowBox);
 }
@@ -863,7 +863,7 @@ function showLinePanel(l) {
   setTimeout(placeHandle, 0);
   if (lineHilite) lineHilite.material.color.set(0xffd23f);
   lineHilite = l;
-  l.material.color.set(0x3ddc84);
+  l.material.color.set(0x3b8bff);
   ll.disabled = !!l.userData.locked;
   document.getElementById("cLock").classList.toggle("on", !!l.userData.locked);
 }

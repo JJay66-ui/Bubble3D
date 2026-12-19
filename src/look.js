@@ -49,7 +49,24 @@
         m.material.needsUpdate = true;
       }
     };
-    setInterval(() => shapes.forEach(gloss), 700);
+    const sketchLook = (m) => {
+      if (!m || !m.isMesh || !m.material || m.userData.sketchLook) return;
+      const b = new THREE.Box3().setFromObject(m),
+        z = b.getSize(new THREE.Vector3());
+      if (!(Math.min(z.x, z.y, z.z) < 0.06)) return;
+      m.userData.sketchLook = true;
+      m.material = m.material.clone();
+      m.material.color.set(0x8cbcff).convertSRGBToLinear();
+      m.material.transparent = true;
+      m.material.opacity = 0.5;
+      m.material.depthWrite = false;
+      m.material.needsUpdate = true;
+      m.renderOrder = 2;
+      m.children.forEach((c) => {
+        if ((c.isLineSegments || c.isLine) && c.material && c.material.color) c.material.color.set(0x3b8bff);
+      });
+    };
+    setInterval(() => shapes.forEach((m) => (sketchLook(m), gloss(m))), 500);
   } catch (e) {
     console.warn("studio lighting off:", e);
   }

@@ -47,7 +47,17 @@
   grid.style.cssText = "display:grid;grid-template-columns:repeat(5,52px);gap:6px";
   const KEYS = ["7", "8", "9", "÷", "⌫", "4", "5", "6", "×", "C", "1", "2", "3", "−", "(", "0", ".", "±", "+", ")", "mm", "cm", "in", "°", "✓"];
   let target = null,
-    expr = "";
+    expr = "",
+    writing = false;
+  // typing on a keyboard shows in the calculator too; Enter / Esc closes it
+  document.addEventListener("input", (e) => {
+    if (writing || !target || e.target !== target) return;
+    expr = target.value;
+    disp.textContent = expr || "0";
+  });
+  document.addEventListener("keydown", (e) => {
+    if (target && e.target === target && (e.key === "Enter" || e.key === "Escape" || e.key === "Tab")) setTimeout(close, 0);
+  }, true);
   KEYS.forEach((k) => {
     const b = document.createElement("button");
     b.textContent = k;
@@ -67,8 +77,10 @@
     const v = calc(expr);
     disp.style.color = expr && v === null ? "#ff8a80" : "#fff";
     if (v !== null && target) {
+      writing = true;
       target.value = v;
       target.dispatchEvent(new Event("input"));
+      writing = false;
     }
   }
   function press(k) {
@@ -85,12 +97,13 @@
     else expr += k;
     show();
   }
-  function open(inp) {
+  function open(inp, keepKeyboard) {
     target = inp;
-    inp.readOnly = true; // keep the iPad keyboard away
+    if (!keepKeyboard) inp.readOnly = true; // keep the iPad keyboard away (a computer keeps typing)
     expr = "";
     disp.textContent = inp.value || "0";
     pad.style.display = "flex";
+    if (keepKeyboard) setTimeout(() => (inp.focus(), inp.select()), 0);
     const r = inp.getBoundingClientRect(),
       w = 5 * 52 + 4 * 6 + 16,
       h = 5 * 54 + 60;
@@ -110,9 +123,9 @@
     "pointerdown",
     (e) => {
       if (pad.contains(e.target)) return;
-      if (isNum(e.target) && (e.pointerType !== "mouse" || coarse())) {
-        e.preventDefault();
-        open(e.target);
+      if (isNum(e.target)) {
+        if (e.pointerType !== "mouse" || coarse()) e.preventDefault();
+        open(e.target, e.pointerType === "mouse" && !coarse());
         return;
       }
       if (target) close();

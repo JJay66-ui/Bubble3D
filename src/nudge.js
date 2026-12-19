@@ -202,7 +202,7 @@
 
   (function frame() {
     requestAnimationFrame(frame);
-    const show = typeof tool !== "undefined" && tool === "move";
+    const show = false; // replaced by the Shapr3D-style move handles (gizmo.js)
     if (!show) closed = false; // it comes back the next time you pick Move
     wrap.style.display = show && !closed ? "block" : "none";
     const tm = show ? target() : null;

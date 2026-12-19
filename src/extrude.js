@@ -123,12 +123,15 @@
 
   // ---------- arrow + distance box ----------
   const arrow = new THREE.Group();
-  const amat = new THREE.MeshBasicMaterial({ color: 0x2f8cff, depthTest: false, transparent: true });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 12), amat);
-  shaft.position.y = 0.8;
-  const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 20), amat);
-  head.position.y = 1.85;
-  arrow.add(shaft, head);
+  // same clean arrow as the Move handles: thin shaft, small head, wide invisible grab area
+  const amat = new THREE.MeshBasicMaterial({ color: 0x3b8bff, depthTest: false, transparent: true, toneMapped: false });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 12), amat);
+  shaft.position.y = 0.75;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 24), amat);
+  head.position.y = 1.67;
+  const agrab = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2, 8), new THREE.MeshBasicMaterial({ visible: false }));
+  agrab.position.y = 1;
+  arrow.add(shaft, head, agrab);
   arrow.renderOrder = 20;
   shaft.renderOrder = head.renderOrder = 20;
   arrow.visible = false;
